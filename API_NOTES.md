@@ -90,3 +90,31 @@ Cost: N stores x M products requests (Lviv: 32 x 2 = 64). Not tested: rate limit
 - Treat `stock` as pickup availability per store.
 - Rate limits were not tested. Keep the 5-minute availability cache and limit parallel requests.
 - Store list is filtered to `hasPickup === true`. Silpo lists extra records per address (`hasPickup` null/false, different `externalId`, sometimes no schedule) that produced duplicate rows. Across Ukraine this leaves 81 cities (Lviv 23 stores, Kyiv 96). Not verified on silpo.ua whether the dropped records are legacy/delivery-only duplicates.
+
+## 4. Product by link (add-product feature)
+
+A silpo.ua product link is `https://silpo.ua/product/<slug>` (the slug ends with `externalProductId`).
+When you open a product page the site calls (captured in the browser):
+
+```
+GET https://sf-ecom-api.silpo.ua/v1/uk/branches/00000000-0000-0000-0000-000000000000/products/<slug>
+```
+(it also adds `?deliveryType=DeliveryHome`; not needed). No auth. 404 `{"message":...}` for an unknown slug.
+The response is the full product: `id`, `title`, `slug`, `icon`, `media[]`, `price`, `externalProductId`,
+`barcodes[]` (e.g. `["0250015283244","14820251790177","4820251790170"]`), `sectionSlug`, `brandTitle`, ...
+
+Used by the app for: `/api/product-from-url` (link -> slug -> `{id, slug, name, image}`).
+
+**Do not use this detail endpoint for per-store stock.** With a real store id it silently falls back to another branch when the
+product is not listed there (`branchId` in the response differs from the one requested), and in 4 of 46 Lviv checks it reported stock
+where the search call reported none. Use the search call instead.
+
+**Per-store stock for any product:** `GET /branches/{storeId}/products?search=<slug>&limit=5`, then pick the item whose `id` equals the
+product id (a search term can match several products). Searching by slug returns exactly the same stock as searching by barcode
+(0 mismatches across all Lviv pickup stores x 2 products), so the app now identifies every product by slug.
+
+Link forms accepted by the server: with or without `https://`/`http://`, `www.`, a query string, `#hash` or a trailing slash, and the
+host must be exactly `silpo.ua` or `www.silpo.ua` (so `silpo.ua.evil.com` is rejected).
+
+Not found in Silpo's search: barcodes 4820224140216 and 4820224140421 (also not on silpo.ua search).
+Some products have a broken image on Silpo's side (503 at every size, e.g. `moiva-kholodnogo-kopchennia-34835`), so that card has no picture.

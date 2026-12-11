@@ -10,12 +10,21 @@
   body { margin:0; font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:#222; }
   main { max-width:880px; margin:0 auto; padding:20px 14px 48px; }
   h1 { font-size:1.5rem; margin:0 0 16px; }
-  .cards { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  @media (max-width:600px) { .cards { grid-template-columns:1fr 1fr; } }
   .card { position:relative; background:#fff; border:2px solid var(--line); border-radius:12px; padding:12px; text-align:center; cursor:pointer; user-select:none; }
   .card.on { border-color:var(--accent); box-shadow:0 0 0 3px rgba(242,106,27,.15); }
   .card input { position:absolute; top:10px; left:10px; width:20px; height:20px; accent-color:var(--accent); }
   .card img { display:block; margin:0 auto; width:100%; max-width:180px; aspect-ratio:1; object-fit:contain; }
   .card .name { font-size:.9rem; margin-top:6px; }
+  .card .rm { position:absolute; top:6px; right:6px; width:26px; height:26px; min-width:0; padding:0; border-radius:50%; background:#fff; color:#777; border:1px solid #ccc; font-size:.8rem; line-height:1; font-weight:400; }
+  .card .rm:hover { color:var(--bad); border-color:var(--bad); }
+  button.ghost { background:#fff; color:var(--accent); border:1px dashed var(--accent); min-width:0; margin-top:12px; }
+  #add-box { display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; }
+  #add-box[hidden] { display:none; }
+  #add-box label { flex-basis:100%; font-size:.9rem; color:#555; }
+  #add-url { flex:1; min-width:200px; font:inherit; padding:11px 14px; border-radius:10px; border:1px solid #bbb; }
+  #add-msg { color:var(--bad); font-size:.9rem; margin-top:6px; min-height:1.2em; }
   .row { display:flex; gap:12px; margin:16px 0; flex-wrap:wrap; }
   select, button { font:inherit; padding:11px 14px; border-radius:10px; border:1px solid #bbb; background:#fff; }
   select { flex:1; min-width:180px; appearance:none; -webkit-appearance:none; padding-right:40px; cursor:pointer;
@@ -36,6 +45,8 @@
   th.sub { font-weight:500; color:#777; text-align:center; border-left:1px solid var(--line); }
   td.c { border-left:1px solid var(--line); }
   .em { margin-right:6px; font-weight:400; }
+  #out { overflow-x:auto; }
+  #out table { min-width:max-content; width:100%; }
   .hint { font-size:.8rem; color:#777; }
   @media (max-width:520px) { th,td { padding:7px 6px; font-size:.9rem; } }
 </style>
@@ -44,6 +55,15 @@
 <main>
   <h1>Наявність у магазинах Сільпо</h1>
   <div class="cards" id="cards"><div class="hint">Завантаження товарів…</div></div>
+  <div id="add">
+    <button id="add-toggle" type="button" class="ghost">+ Додати товар</button>
+    <form id="add-box" hidden>
+      <label for="add-url">Вставте посилання на товар з silpo.ua</label>
+      <input id="add-url" type="text" inputmode="url" autocomplete="off" placeholder="https://silpo.ua/product/…">
+      <button id="add-go" type="submit">Додати</button>
+    </form>
+    <div id="add-msg" role="alert"></div>
+  </div>
   <div class="row">
     <select id="city" aria-label="Місто"></select>
     <button id="go" disabled>Шукати</button>
@@ -55,26 +75,50 @@
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let products = [];
-const selected = new Set();
+const MAX_PRODUCTS = 6;
+const LS_KEY = 'silpo-extra-products';
+let products = [];            // fixed products first, then user-added ones
+const selected = new Set();   // slugs
+let searched = false;         // a search result is on screen
+let searching = false, rerun = false;
+
+function loadExtras() {
+  try {
+    const a = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+    return Array.isArray(a) ? a.filter((p) => p && p.slug && p.id && p.name).map((p) => ({ id: p.id, slug: p.slug, name: p.name, image: p.image || '' })) : [];
+  } catch { return []; }
+}
+const saveExtras = () => localStorage.setItem(LS_KEY, JSON.stringify(products.filter((p) => !p.fixed).map(({ id, slug, name, image }) => ({ id, slug, name, image }))));
 
 function showError(msg) { $('#status').innerHTML = `<div class="err">${esc(msg)}</div>`; }
 
 function renderCards() {
   $('#cards').innerHTML = products.map((p) => `
-    <label class="card ${selected.has(p.barcode) ? 'on' : ''}" data-b="${p.barcode}">
-      <input type="checkbox" ${selected.has(p.barcode) ? 'checked' : ''}>
+    <label class="card ${selected.has(p.slug) ? 'on' : ''}" data-s="${esc(p.slug)}">
+      <input type="checkbox" ${selected.has(p.slug) ? 'checked' : ''}>
+      ${p.fixed ? '' : '<button type="button" class="rm" title="Прибрати товар" aria-label="Прибрати товар">✕</button>'}
       <img src="${esc(p.image)}" alt="" onerror="this.onerror=null;this.style.visibility='hidden'">
       <div class="name">${esc(p.name)}</div>
     </label>`).join('');
   document.querySelectorAll('.card').forEach((c) => {
+    const slug = c.dataset.s;
     c.querySelector('input').addEventListener('change', (e) => {
-      const b = c.dataset.b;
-      if (e.target.checked) selected.add(b); else selected.delete(b);
+      if (e.target.checked) selected.add(slug); else selected.delete(slug);
       c.classList.toggle('on', e.target.checked);
     });
+    const rm = c.querySelector('.rm');
+    if (rm) rm.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); removeProduct(slug); });
   });
   $('#go').disabled = false;
+}
+
+function removeProduct(slug) {
+  products = products.filter((p) => p.slug !== slug);
+  selected.delete(slug);
+  saveExtras();
+  renderCards();
+  $('#add-msg').textContent = '';
+  if (searched) runSearch();   // keep the table in step with the cards
 }
 
 async function api(path) {
@@ -90,7 +134,8 @@ async function api(path) {
 async function init() {
   try {
     const [pr, cr] = await Promise.all([api('/api/products'), api('/api/cities')]);
-    products = await pr.json();
+    const fixed = (await pr.json()).map((p) => ({ ...p, fixed: true }));
+    products = fixed.concat(loadExtras().filter((e) => !fixed.some((f) => f.slug === e.slug || f.id === e.id)));
     renderCards();
     const cities = await cr.json();
     $('#city').innerHTML = cities.map((c) => `<option value="${esc(c.name)}" ${c.name === 'Львів' ? 'selected' : ''}>${esc(c.name)} (${c.stores})</option>`).join('');
@@ -107,11 +152,12 @@ function cells(it) {
 }
 
 function render(d) {
-  const cols = d.products.map((b) => products.find((p) => p.barcode === b));
+  const cols = d.products.map((b) => products.find((p) => p.slug === b)).filter(Boolean);
+  d = { ...d, products: cols.map((p) => p.slug) };
   const has = (r) => d.products.some((b) => r.items[b] && r.items[b].stock > 0);
   const rows = d.rows.slice().sort((a, b) => has(b) - has(a) || a.address.localeCompare(b.address, 'uk'));
   const parts = cols.map((p) => {
-    const n = d.rows.filter((r) => r.items[p.barcode] && r.items[p.barcode].stock > 0).length;
+    const n = d.rows.filter((r) => r.items[p.slug] && r.items[p.slug].stock > 0).length;
     return `«${esc(p.name)}» є у ${n}`;
   });
   $('#status').innerHTML = `${d.rows.length} магазинів у місті ${esc(d.city)}: ${parts.join('; ')}.` +
@@ -121,14 +167,18 @@ function render(d) {
     '</tbody></table>';
 }
 
-$('#go').addEventListener('click', async () => {
+$('#go').addEventListener('click', () => runSearch());
+
+async function runSearch() {
   const btn = $('#go'), bar = $('#bar'), fill = bar.firstElementChild;
-  if (selected.size === 0) { $('#out').innerHTML = ''; $('#status').innerHTML = '<span class="hint">Оберіть хоча б один товар, щоб побачити наявність.</span>'; return; }   // nothing selected: clear + hint
+  if (searching) { rerun = true; return; }
+  if (selected.size === 0) { searched = false; $('#out').innerHTML = ''; $('#status').innerHTML = '<span class="hint">Оберіть хоча б один товар, щоб побачити наявність.</span>'; return; }   // nothing selected: clear + hint
+  searching = true;
   btn.disabled = true; btn.textContent = 'Шукаю…';
   $('#out').innerHTML = ''; $('#status').textContent = 'Починаю перевірку…';
   bar.style.display = 'block'; fill.style.width = '0';
   try {
-    const q = new URLSearchParams({ city: $('#city').value, products: products.map((p) => p.barcode).filter((b) => selected.has(b)).join(',') });
+    const q = new URLSearchParams({ city: $('#city').value, products: products.filter((p) => selected.has(p.slug)).map((p) => p.slug).join(',') });
     const r = await api('/api/availability?' + q);
     const reader = r.body.getReader(), dec = new TextDecoder();
     let buf = '', stores = 0, final = null;
@@ -152,11 +202,47 @@ $('#go').addEventListener('click', async () => {
     }
     if (!final) throw new Error('З’єднання перервано до завершення перевірки');
     render(final);
+    searched = true;
   } catch (e) {
+    searched = false;
     showError('Помилка: ' + e.message);
   } finally {
+    searching = false;
     bar.style.display = 'none';
     btn.textContent = 'Шукати'; btn.disabled = false;
+    if (rerun) { rerun = false; runSearch(); }
+  }
+}
+
+// ---------- add product by link ----------
+const addBox = $('#add-box'), addUrl = $('#add-url'), addMsg = $('#add-msg');
+$('#add-toggle').addEventListener('click', () => {
+  addBox.hidden = !addBox.hidden;
+  addMsg.textContent = '';
+  if (!addBox.hidden) addUrl.focus();
+});
+addUrl.addEventListener('keydown', (e) => { if (e.key === 'Escape') { addBox.hidden = true; addMsg.textContent = ''; } });
+addBox.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const link = addUrl.value.trim(), go = $('#add-go');
+  if (!link) { addMsg.textContent = 'Це не посилання на товар Сільпо'; return; }
+  go.disabled = true; go.textContent = 'Шукаю…'; addMsg.textContent = '';
+  try {
+    const r = await fetch('/api/product-from-url?' + new URLSearchParams({ url: link }));
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'Не вдалося знайти товар');
+    if (products.some((p) => p.id === d.id || p.slug === d.slug)) throw new Error('Цей товар вже додано');
+    if (products.length >= MAX_PRODUCTS) throw new Error(`Можна додати не більше ${MAX_PRODUCTS} товарів разом`);
+    products.push({ id: d.id, slug: d.slug, name: d.name, image: d.image });
+    selected.add(d.slug);
+    saveExtras();
+    renderCards();
+    addUrl.value = ''; addBox.hidden = true;
+    if (searched) runSearch();   // add the new column to the table
+  } catch (err) {
+    addMsg.textContent = err instanceof TypeError ? 'Не вдалося знайти товар' : err.message;
+  } finally {
+    go.disabled = false; go.textContent = 'Додати';
   }
 });
 

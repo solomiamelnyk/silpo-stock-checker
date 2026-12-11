@@ -11,7 +11,8 @@ Requires Node.js 18 or newer. There are no dependencies to install.
 
 ## How it works
 - `server.js` calls Silpo's public API (see `API_NOTES.md`) and serves `public/index.html`.
-- Routes: `/api/products`, `/api/cities`, `/api/availability?city=Львів&products=<barcode>,<barcode>` (streams progress as NDJSON).
+- Routes: `/api/products`, `/api/product-from-url?url=<silpo.ua product link>`, `/api/cities`, `/api/availability?city=Львів&products=<slug>,<slug>` (streams progress as NDJSON).
+- Extra products: use "+ Додати товар" and paste a silpo.ua product link (max 6 products in total). They are remembered in the browser (localStorage).
 - Silpo has no bulk stock endpoint, so a search makes one request per store per product. At most 5 requests run at once.
 - Only stores with pickup enabled (`hasPickup`) are listed, because Silpo has duplicate records per address.
 - Caches (memory only): stores 24 h, products 24 h, availability 5 min. Failed stores show "—".
