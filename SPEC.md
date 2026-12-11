@@ -45,6 +45,11 @@ Product name and image must be loaded from Silpo (not hard-coded), then cached l
 
 7. **Links from the Silpo app:** the add-product field also accepts share links from the Silpo app (`https://link.silpo.ua/<code>`, with or without `https://`). The page resolves the code through Silpo's deep-link API (see `API_NOTES.md`), gets the product id, and from there it is the same as a silpo.ua link (same checks, same messages, and the same product added from either link is recognised as a duplicate).
 
+8. **Look (redesign):** fonts IBM Plex Sans / IBM Plex Mono (Google Fonts), accent `#FF6B00`, warm light background, colours, sizes and radii taken from `design/design-desktop.html` and `design/design-mobile.html`.
+   - **From 640px wide:** filters in a white panel on the left (brand, city, ⭐ favourites with barcode and check box, other products with photo and ✕, "Додати товар за посиланням", Шукати) and the results on the right: title "N магазинів у місті X", subtitle, one chip per product ("… є у N"), and the table.
+   - **Below 640px:** filters on top in a card; the table is replaced by one card per store (address, badge "N з M", one row per selected product with quantity and price). Stores with none of the selected products in stock are hidden behind a "Показати ще N магазинів" button. After a search the page scrolls to the results.
+   - Same features as before: favourites, add by link, ✕, saved selection, progress while searching, snow.
+
 ## Architecture
 A single static page with no backend: nothing to install, no Node.js. It can be opened as a local file or hosted on any static host.
 - `public/index.html` — one file with HTML, CSS and vanilla JS (no build step, no dependencies). It does everything:

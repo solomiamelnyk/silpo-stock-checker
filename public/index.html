@@ -8,100 +8,207 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
 <style>
-  :root { --accent:#f26a1b; --ok:#1a8f3c; --bad:#c0392b; --bg:#f6f6f4; --line:#e3e3df; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:#222; }
-  main { max-width:880px; margin:0 auto; padding:20px 14px 48px; }
-  h1 { font-size:1.5rem; margin:0 0 16px; }
-  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
-  @media (max-width:600px) { .cards { grid-template-columns:1fr 1fr; } }
-  .card { position:relative; background:#fff; border:2px solid var(--line); border-radius:12px; padding:12px; text-align:center; cursor:pointer; user-select:none; }
-  .card.on { border-color:var(--accent); box-shadow:0 0 0 3px rgba(242,106,27,.15); }
-  .card input { position:absolute; top:10px; left:10px; width:20px; height:20px; accent-color:var(--accent); }
-  .card img { display:block; margin:0 auto; width:100%; max-width:180px; aspect-ratio:1; object-fit:contain; }
-  .card .name { font-size:.9rem; margin-top:6px; }
-  .card .rm { position:absolute; top:6px; right:6px; width:26px; height:26px; min-width:0; padding:0; border-radius:50%; background:#fff; color:#777; border:1px solid #ccc; font-size:.8rem; line-height:1; font-weight:400; }
-  .card .rm:hover { color:var(--bad); border-color:var(--bad); }
-  button.ghost { background:#fff; color:var(--accent); border:1px dashed var(--accent); min-width:0; margin-top:12px; }
-  #add-box { display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; }
-  #add-box[hidden] { display:none; }
-  #add-box label { flex-basis:100%; font-size:.9rem; color:#555; }
-  #add-url { flex:1; min-width:200px; font:inherit; padding:11px 14px; border-radius:10px; border:1px solid #bbb; }
-  #add-msg { color:var(--bad); font-size:.9rem; margin-top:6px; min-height:1.2em; }
-  h2 { font-size:1rem; margin:0; }
-  .sec-head { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 8px; }
-  button.linkbtn { background:none; border:0; color:var(--accent); padding:0; min-width:0; font-size:.85rem; font-weight:500; cursor:pointer; }
-  button.linkbtn[hidden] { display:none; }
-  hr.divider { border:0; border-top:1px solid var(--line); margin:18px 0; }
-  #fav h2 { font-size:.95rem; color:#555; }
-  .fav-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-  .fcard { display:flex; align-items:center; gap:8px; min-width:0; padding:6px 10px; background:#fafaf8; border:1px solid var(--line); border-radius:8px; cursor:pointer; user-select:none; font-size:.85rem; }
-  .fcard.on { border-color:var(--accent); background:#fff6ef; }
-  .fcard input { flex:none; width:16px; height:16px; margin:0; accent-color:var(--accent); }
-  .fcard img { flex:none; width:48px; height:48px; object-fit:contain; }
-  .fcard .name { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  @media (max-width:480px) { .fav-cards { grid-template-columns:1fr; } }
-  #other-empty { color:#777; font-size:.9rem; padding:6px 0 2px; }
-  #other-empty[hidden] { display:none; }
-  .hn { max-width:150px; margin:0 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .row { display:flex; gap:12px; margin:16px 0; flex-wrap:wrap; }
-  select, button { font:inherit; padding:11px 14px; border-radius:10px; border:1px solid #bbb; background:#fff; }
-  select { flex:1; min-width:180px; appearance:none; -webkit-appearance:none; padding-right:40px; cursor:pointer;
-    background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23555' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center; }
-  button { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; cursor:pointer; min-width:120px; }
+  :root {
+    --accent:#FF6B00; --on-accent:#1A1405; --link:#C2410C;
+    --bg:#F6F4F1; --text:#1F1C18; --muted:#6B655E;
+    --line:#E6E2DC; --line2:#D6D1C9; --dash:#C9C3BA; --row:#EFECE7; --head:#FAF8F5; --sel:#FFF3E8;
+    --ok:#15803D; --bad:#B42318;
+    --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 var(--sans); }
+  [hidden] { display:none !important; }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  .sr { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+  .mono { font-family:var(--mono); font-weight:500; }
+  svg { flex:none; }
+
+  /* ---- page ---- */
+  .page { max-width:1280px; margin:0 auto; padding:32px 24px 48px; display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start; }
+  .side { flex:1 1 300px; min-width:0; max-width:360px; background:#fff; border:1px solid var(--line); border-radius:18px; padding:24px; display:flex; flex-direction:column; gap:22px; }
+  .panel { display:flex; flex-direction:column; gap:22px; }
+  #main { flex:999 1 560px; min-width:0; display:flex; flex-direction:column; gap:18px; }
+  @media (max-width:939px) { .side { max-width:none; flex-basis:100%; } }
+
+  .brand { display:flex; align-items:center; gap:12px; }
+  .logo { width:40px; height:40px; border-radius:12px; background:var(--accent); color:var(--on-accent); display:flex; align-items:center; justify-content:center; }
+  .brand-t { font-weight:700; font-size:17px; }
+
+  /* ---- filters ---- */
+  .field { display:flex; flex-direction:column; gap:8px; }
+  .lbl, .grp h2 { margin:0; font-size:13px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  select { height:48px; border:1px solid var(--line2); border-radius:12px; padding:0 40px 0 14px; font:inherit; font-size:16px; background:var(--bg); color:var(--text); cursor:pointer;
+    appearance:none; -webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236B655E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 16px center; }
+  .grp { display:flex; flex-direction:column; gap:10px; }
+  .gh { display:flex; align-items:center; justify-content:space-between; }
+  .grp h2 { display:flex; align-items:center; gap:8px; }
+  .st { color:var(--accent); display:flex; }
+  .linkbtn { border:none; background:none; color:var(--link); font-size:13px; font-weight:600; padding:12px 0; }
+  .linkbtn:hover { color:#9A3412; }
+  hr { border:none; border-top:1px solid var(--line); margin:0; }
+
+  .thumb { flex:none; background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .thumb img { width:100%; height:100%; object-fit:contain; display:block; }
+
+  /* favourites: compact rows with a check box */
+  .fcard { display:flex; align-items:center; gap:12px; padding:8px 12px 8px 8px; border:1px solid var(--line); border-radius:12px; background:#fff; cursor:pointer; user-select:none; position:relative; }
+  .fcard.on { border-color:var(--accent); background:var(--sel); }
+  .fcard .thumb { width:44px; height:44px; border-radius:8px; }
+  .fmeta { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
+  .fname { font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bc { font-family:var(--mono); font-weight:500; font-size:12px; color:var(--muted); }
+  .chk { width:20px; height:20px; border-radius:6px; border:1.5px solid var(--dash); background:#fff; color:transparent; display:flex; align-items:center; justify-content:center; }
+  .fcard.on .chk { border-color:var(--accent); background:var(--accent); color:var(--on-accent); }
+
+  /* other products: photo cards with remove button */
+  .ocards { display:flex; flex-direction:column; gap:10px; }
+  .ocard { display:flex; align-items:center; gap:12px; padding:10px 4px 10px 10px; border:1px solid var(--line); border-radius:12px; background:#fff; cursor:pointer; user-select:none; position:relative; }
+  .ocard.on { border-color:var(--accent); background:var(--sel); }
+  .ocard .thumb { width:64px; height:64px; border-radius:10px; }
+  .oname { flex:1; min-width:0; font-weight:600; font-size:14px; line-height:1.35; overflow-wrap:anywhere; }
+  .rm { width:44px; height:44px; border:none; background:none; color:var(--muted); display:flex; align-items:center; justify-content:center; flex:none; border-radius:10px; }
+  .rm:hover { color:var(--bad); }
+  .fcard:has(.sr:focus-visible), .ocard:has(.sr:focus-visible) { outline:2px solid var(--link); outline-offset:2px; }
+  #other-empty { color:var(--muted); font-size:14px; }
+
+  .dashbtn { height:48px; border:1px dashed var(--dash); border-radius:12px; background:none; font-size:14px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px; width:100%; }
+  .dashbtn:hover { border-color:var(--muted); }
+  #add-box { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  #add-box label { font-size:13px; color:var(--muted); }
+  .add-row { display:flex; gap:8px; }
+  #add-url { flex:1; min-width:0; height:48px; font:inherit; font-size:15px; padding:0 14px; border-radius:12px; border:1px solid var(--line2); background:var(--bg); color:var(--text); }
+  #add-go { height:48px; padding:0 18px; border:none; border-radius:12px; background:var(--accent); color:var(--on-accent); font-weight:700; }
+  #add-msg { color:var(--bad); font-size:14px; margin-top:6px; }
+  #add-msg:empty { display:none; }
+  .go { height:52px; border:none; border-radius:12px; background:var(--accent); color:var(--on-accent); font-size:17px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:10px; }
+  .go:hover:not(:disabled) { filter:brightness(.96); }
   button:disabled { opacity:.55; cursor:default; }
-  #status { margin:8px 0; min-height:1.4em; }
+
+  /* ---- results ---- */
+  #head { display:flex; flex-direction:column; gap:18px; }
+  #head:empty { display:none; }
+  .title { margin:0; font-size:30px; font-weight:700; line-height:1.2; }
+  .sub { margin:6px 0 0; color:var(--muted); }
+  .sub .mm { display:none; }
+  .warn { color:#8A5A00; }
+  .chips { display:flex; flex-wrap:wrap; gap:10px; }
+  .chip { display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; background:#fff; border:1px solid var(--line); font-size:14px; max-width:100%; }
+  .chip .ct { display:flex; gap:.3em; min-width:0; }
+  .chip .yy { white-space:nowrap; }
+  .chip .cn { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:300px; }
+  .chip .st { color:var(--accent); }
+  #status { color:var(--muted); font-size:14px; }
+  #status:empty { display:none; }
+  #status .hint { color:var(--muted); }
+  .err { background:#FDECEA; color:var(--bad); padding:12px 14px; border-radius:12px; font-size:14px; }
   #bar { height:6px; background:var(--line); border-radius:3px; overflow:hidden; display:none; }
   #bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .15s; }
-  .err { background:#fdecea; color:var(--bad); padding:10px 12px; border-radius:8px; }
-  .warn { color:#8a6d00; }
-  table { width:100%; border-collapse:collapse; background:#fff; border-radius:10px; overflow:hidden; margin-top:10px; }
-  th, td { padding:9px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
-  th { background:#fafaf8; font-size:.85rem; }
-  td.c { text-align:center; white-space:nowrap; }
-  .ok { color:var(--ok); font-weight:600; } .bad { color:var(--bad); } .unk { color:#888; }
-  th.pn { text-align:center; border-left:1px solid var(--line); }
-  th.sub { font-weight:500; color:#777; text-align:center; border-left:1px solid var(--line); }
-  td.c { border-left:1px solid var(--line); }
-  .em { margin-right:6px; font-weight:400; }
-  #out { overflow-x:auto; }
-  #out table { width:100%; }
-  .star { margin-right:5px; }
-  .hint { font-size:.8rem; color:#777; }
-  @media (max-width:520px) { th,td { padding:7px 6px; font-size:.9rem; } }
+  .empty { background:#fff; border:1px dashed var(--dash); border-radius:16px; padding:28px 20px; color:var(--muted); text-align:center; }
+
+  .tbl-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:16px; background:#fff; }
+  .t { width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed; font-size:15px; }
+  .t thead th { text-align:left; padding:14px; background:var(--head); border-bottom:1px solid var(--line); font-size:13px; font-weight:600; }
+  .t thead th.addr { padding:14px 18px; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .ph { display:flex; align-items:center; gap:6px; }
+  .ph .st { color:var(--link); }
+  .ph span:last-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .t tbody th, .t tbody td { padding:14px; border-bottom:1px solid var(--row); text-align:left; vertical-align:top; }
+  .t tbody th { padding:14px 18px; font-weight:500; }
+  .t tbody tr:last-child > * { border-bottom:none; }
+  .yes { display:inline-flex; align-items:center; gap:6px; color:var(--ok); font-weight:600; font-size:14px; }
+  .price { margin-top:4px; padding-left:21px; font-family:var(--mono); font-weight:500; font-size:13px; }
+  .no { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:14px; }
+  .cards-m { display:none; }
+
+  /* ---- phone: filters on top, each store as a card ---- */
+  @media (max-width:639px) {
+    .page { display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; padding:20px 16px 32px; gap:20px; }
+    .side { background:none; border:none; border-radius:0; padding:0; max-width:none; flex:none; gap:20px; }
+    .brand-t { font-size:18px; }
+    .panel { background:#fff; border:1px solid var(--line); border-radius:18px; padding:18px 16px; gap:20px; }
+    #main { flex:none; gap:14px; }
+    .ocard { padding:8px 4px 8px 8px; }
+    .ocard .thumb { width:56px; height:56px; }
+    .title { font-size:24px; }
+    .sub { font-size:14px; margin-top:4px; }
+    .sub .dm { display:none; } .sub .mm { display:inline; }
+    #head { gap:14px; }
+    .chips { gap:8px; }
+    .chip { gap:6px; padding:6px 12px; font-size:13px; }
+    .chip .cn { max-width:200px; }
+    .tbl-wrap { display:none; }
+    .cards-m { display:flex; flex-direction:column; gap:14px; }
+  }
+  .sc { background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px 16px 6px; }
+  .sch { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:10px; }
+  .sch h3 { margin:0; font-size:16px; font-weight:600; line-height:1.35; }
+  .badge { flex:none; font-size:12px; font-weight:600; color:#fff; background:var(--ok); border-radius:999px; padding:3px 8px; }
+  .badge.b0 { color:var(--muted); background:none; border:1px solid var(--line2); padding:2px 8px; }
+  .pr { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--row); }
+  .pst { width:13px; flex:none; color:var(--link); display:flex; }
+  .pn { flex:1; min-width:0; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mq { display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+  .mq .mp { font-family:var(--mono); font-weight:500; font-size:13px; }
+  .sc.zero { padding:14px; }
+  .sc.zero .sch { padding-bottom:0; }
+  .sc.zero h3 { color:var(--muted); }
+  .sc.zero p { margin:6px 0 0; font-size:14px; color:var(--muted); }
+  .more { height:48px; border:1px solid var(--line2); border-radius:12px; background:none; font-size:14px; font-weight:600; }
+  #more { display:flex; flex-direction:column; gap:14px; }
+  .none-note { margin:0; color:var(--muted); font-size:14px; }
 </style>
 </head>
 <body>
-<main>
-  <h1>Silpo Checker</h1>
-  <section id="fav">
-    <div class="sec-head"><h2><span class="star">⭐</span>Улюблені</h2><button type="button" class="linkbtn" id="fav-all" hidden></button></div>
-    <div class="fav-cards" id="fav-cards"><div class="hint">Завантаження товарів…</div></div>
-  </section>
-  <hr class="divider">
-  <section id="other">
-    <div class="sec-head"><h2>Інші товари</h2><button type="button" class="linkbtn" id="other-all" hidden></button></div>
-    <div id="other-empty" hidden>Додайте товар за посиланням з silpo.ua</div>
-    <div class="cards" id="cards"></div>
-  <div id="add">
-    <button id="add-toggle" type="button" class="ghost">+ Додати товар</button>
-    <form id="add-box" hidden>
-      <label for="add-url">Вставте посилання на товар з silpo.ua або із застосунку Сільпо</label>
-      <input id="add-url" type="text" inputmode="url" autocomplete="off" placeholder="https://silpo.ua/product/… або https://link.silpo.ua/…">
-      <button id="add-go" type="submit">Додати</button>
-    </form>
-    <div id="add-msg" role="alert"></div>
-  </div>
-  </section>
-  <div class="row">
-    <select id="city" aria-label="Місто"></select>
-    <button id="go" disabled>Шукати</button>
-  </div>
-  <div id="status"></div>
-  <div id="bar"><i></i></div>
-  <div id="out"></div>
-</main>
+<div class="page">
+  <h1 class="sr">Silpo Checker</h1>
+  <aside class="side">
+    <div class="brand">
+      <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18l-1.6 11.2a2 2 0 0 1-2 1.8H6.6a2 2 0 0 1-2-1.8L3 7z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/></svg></div>
+      <span class="brand-t">Silpo Checker</span>
+    </div>
+    <div class="panel">
+      <div class="field">
+        <label class="lbl" for="city">Місто</label>
+        <select id="city"></select>
+      </div>
+      <section class="grp" id="fav">
+        <div class="gh"><h2><span class="st"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3l-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></span>Улюблені</h2><button type="button" class="linkbtn" id="fav-all" hidden></button></div>
+        <div class="ocards" id="fav-cards"><div id="fav-loading" class="bc">Завантаження товарів…</div></div>
+      </section>
+      <hr>
+      <section class="grp" id="other">
+        <div class="gh"><h2>Інші товари</h2><button type="button" class="linkbtn" id="other-all" hidden></button></div>
+        <div id="other-empty" hidden>Додайте товар за посиланням з silpo.ua або із застосунку Сільпо</div>
+        <div class="ocards" id="cards"></div>
+        <div id="add">
+          <button id="add-toggle" type="button" class="dashbtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Додати товар за посиланням</button>
+          <form id="add-box" hidden>
+            <label for="add-url">Вставте посилання на товар з silpo.ua або із застосунку Сільпо</label>
+            <div class="add-row">
+              <input id="add-url" type="text" inputmode="url" autocomplete="off" placeholder="https://silpo.ua/product/… або https://link.silpo.ua/…">
+              <button id="add-go" type="submit">Додати</button>
+            </div>
+          </form>
+          <div id="add-msg" role="alert"></div>
+        </div>
+      </section>
+      <button id="go" class="go" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Шукати</span></button>
+    </div>
+  </aside>
+  <main id="main">
+    <div id="head"></div>
+    <div id="status"></div>
+    <div id="bar"><i></i></div>
+    <div id="out"><div class="empty">Оберіть місто й товари та натисніть «Шукати».</div></div>
+  </main>
+</div>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -111,6 +218,17 @@ let products = [];            // fixed products first, then user-added ones
 const selected = new Set();   // slugs
 let searched = false;         // a search result is on screen
 let searching = false, rerun = false;
+
+const ICON = {
+  star: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3l-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`,
+  check: (s, w) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`,
+  dash: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>`,
+  x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+};
+// Ukrainian plural: 1 магазин, 2-4 магазини, 5+ / 11-14 магазинів
+const plural = (n, one, few, many) => { const a = n % 100, b = n % 10; if (a > 10 && a < 15) return many; if (b === 1) return one; return b >= 2 && b <= 4 ? few : many; };
+const fmtPrice = (n) => n.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₴';
+const setGo = (label, disabled) => { $('#go span').textContent = label; $('#go').disabled = disabled; };
 
 function loadExtras() {
   try {
@@ -157,25 +275,27 @@ $('#fav-all').addEventListener('click', () => toggleAll(true));
 $('#other-all').addEventListener('click', () => toggleAll(false));
 
 function renderCards() {
-  const checked = (p) => (selected.has(p.slug) ? 'checked' : '');
-  const on = (p) => (selected.has(p.slug) ? 'on' : '');
-  const img = (p) => `<img src="${esc(p.image)}" alt="" onerror="this.onerror=null;this.style.visibility='hidden'">`;
+  const isOn = (p) => selected.has(p.slug);
+  const thumb = (p) => `<span class="thumb">${p.image ? `<img src="${esc(p.image)}" alt="" onerror="this.onerror=null;this.style.visibility='hidden'">` : ''}</span>`;
   $('#fav-cards').innerHTML = products.filter((p) => p.fixed).map((p) => `
-    <label class="fcard ${on(p)}" data-s="${esc(p.slug)}" title="${esc(p.name)}">
-      <input type="checkbox" ${checked(p)}>${img(p)}<span class="name">${esc(p.name)}</span>
+    <label class="fcard${isOn(p) ? ' on' : ''}" data-s="${esc(p.slug)}" title="${esc(p.name)}">
+      <input class="sr" type="checkbox" ${isOn(p) ? 'checked' : ''}>
+      ${thumb(p)}
+      <span class="fmeta"><span class="fname">${esc(p.name)}</span><span class="bc">${esc(p.barcode || '')}</span></span>
+      <span class="chk">${ICON.check(13, 3)}</span>
     </label>`).join('');
   const others = products.filter((p) => !p.fixed);
   $('#cards').innerHTML = others.map((p) => `
-    <label class="card ${on(p)}" data-s="${esc(p.slug)}">
-      <input type="checkbox" ${checked(p)}>
-      <button type="button" class="rm" title="Прибрати товар" aria-label="Прибрати товар">✕</button>
-      ${img(p)}
-      <div class="name">${esc(p.name)}</div>
+    <label class="ocard${isOn(p) ? ' on' : ''}" data-s="${esc(p.slug)}" title="${esc(p.name)}">
+      <input class="sr" type="checkbox" ${isOn(p) ? 'checked' : ''}>
+      ${thumb(p)}
+      <span class="oname">${esc(p.name)}</span>
+      <button type="button" class="rm" title="Видалити товар" aria-label="Видалити товар">${ICON.x}</button>
     </label>`).join('');
   $('#other-empty').hidden = others.length > 0;
-  document.querySelectorAll('.fcard, .card').forEach(bindCard);
+  document.querySelectorAll('.fcard, .ocard').forEach(bindCard);
   updateAllLinks();
-  $('#go').disabled = false;
+  setGo($('#go span').textContent, searching);
 }
 
 function removeProduct(slug) {
@@ -185,7 +305,7 @@ function removeProduct(slug) {
   saveSelection();
   renderCards();
   $('#add-msg').textContent = '';
-  if (searched) runSearch();   // keep the table in step with the cards
+  if (searched) runSearch();   // keep the results in step with the cards
 }
 
 // ---------- Silpo API (called straight from the browser; Silpo allows cross-origin requests) ----------
@@ -310,8 +430,9 @@ function getStock(storeId, product) {
     // search by slug returns the same stock as search by barcode (verified on all Lviv stores)
     const d = await silpo(`/branches/${storeId}/products?search=${encodeURIComponent(product.slug)}&limit=5`);
     const item = (d.items || []).find((i) => i.id === product.id);
-    if (!item) return { stock: 0, price: null };
-    return { stock: item.stock || 0, price: item.price };
+    const t = Date.now();
+    if (!item) return { stock: 0, price: null, t };
+    return { stock: item.stock || 0, price: item.price, t };
   });
 }
 
@@ -333,39 +454,76 @@ async function init() {
   }
 }
 
-function cells(it) {
-  if (!it) return '<td class="c unk">—</td><td class="c unk">—</td>';
-  if (it.stock > 0) return `<td class="c ok"><span class="em">✅</span>${it.stock} шт</td><td class="c">${it.price != null ? it.price.toFixed(2) + ' ₴' : '—'}</td>`;
-  return '<td class="c bad">❌</td><td class="c"></td>';
+// desktop table cell
+function deskCell(it) {
+  if (!it) return '<span class="no" title="Не вдалося перевірити">—</span>';
+  if (it.stock > 0) return `<div class="yes">${ICON.check(15, 3)}<span class="mono">${it.stock} шт</span></div><div class="price">${it.price != null ? fmtPrice(it.price) : '—'}</div>`;
+  return `<div class="no">${ICON.dash(15)}Немає</div>`;
+}
+// phone store-card row (right side)
+function mobCell(it) {
+  if (!it) return '<span class="no" title="Не вдалося перевірити">—</span>';
+  if (it.stock > 0) return `<div class="mq"><span class="yes">${ICON.check(14, 3)}<span class="mono">${it.stock} шт</span></span><span class="mp">${it.price != null ? fmtPrice(it.price) : '—'}</span></div>`;
+  return `<span class="no">${ICON.dash(14)}Немає</span>`;
 }
 
 function render(d) {
   const cols = d.products.map((b) => products.find((p) => p.slug === b)).filter(Boolean);
-  d = { ...d, products: cols.map((p) => p.slug) };
-  const inStock = (r, p) => r.items[p.slug] && r.items[p.slug].stock > 0;
+  const inStock = (r, p) => !!(r.items[p.slug] && r.items[p.slug].stock > 0);
   // favourite in stock first, then any product in stock, then the rest
   const score = (r) => (cols.some((p) => p.fixed && inStock(r, p)) ? 2 : 0) + (cols.some((p) => inStock(r, p)) ? 1 : 0);
   const rows = d.rows.slice().sort((a, b) => score(b) - score(a) || a.address.localeCompare(b.address, 'uk'));
-  const parts = cols.map((p) => {
-    const n = d.rows.filter((r) => r.items[p.slug] && r.items[p.slug].stock > 0).length;
-    return `«${esc(p.name)}» є у ${n}`;
-  });
-  $('#status').innerHTML = `${d.rows.length} магазинів у місті ${esc(d.city)}: ${parts.join('; ')}.` +
-    (d.failed ? ` <span class="warn">Не вдалося перевірити запитів: ${d.failed} (позначено «—»).</span>` : '');
-  $('#out').innerHTML = `<table><thead><tr><th rowspan="2">Адреса</th>${cols.map((p) => `<th colspan="2" class="pn"><div class="hn" title="${esc(p.name)}">${p.fixed ? '<span class="star">⭐</span>' : ''}${esc(p.name)}</div></th>`).join('')}</tr><tr>${cols.map(() => '<th class="sub">Кількість</th><th class="sub">Ціна</th>').join('')}</tr></thead><tbody>` +
-    rows.map((r) => `<tr><td>${esc(r.address)}</td>${d.products.map((b) => cells(r.items[b])).join('')}</tr>`).join('') +
-    '</tbody></table>';
+  const n = rows.length, sel = cols.length;
+
+  const times = rows.flatMap((r) => cols.map((p) => r.items[p.slug] && r.items[p.slug].t)).filter(Boolean);
+  const age = times.length ? Date.now() - Math.min(...times) : 0;
+  const upd = age < 60e3 ? 'оновлено щойно' : `оновлено ${Math.round(age / 60e3)} хв тому`;
+  const chips = cols.map((p) => {
+    const c = rows.filter((r) => inStock(r, p)).length;
+    return `<div class="chip">${p.fixed ? `<span class="st">${ICON.star(13)}</span>` : ''}<span class="ct"><span class="cn" title="${esc(p.name)}">${esc(p.name)}</span><span class="yy">є&nbsp;у</span></span><strong class="mono">${c}</strong></div>`;
+  }).join('');
+  $('#head').innerHTML = `
+    <div>
+      <h2 class="title">${n} ${plural(n, 'магазин', 'магазини', 'магазинів')} у місті ${esc(d.city)}</h2>
+      <p class="sub"><span class="dm">Вибрано ${sel} ${plural(sel, 'товар', 'товари', 'товарів')} · кількість і ціна в кожному магазині · ${upd}</span><span class="mm">Кількість і ціна в кожному магазині · ${upd}</span>${d.failed ? ` <span class="warn">· Не вдалося перевірити запитів: ${d.failed} (позначено «—»)</span>` : ''}</p>
+    </div>
+    <div class="chips">${chips}</div>`;
+  $('#status').innerHTML = '';
+
+  // desktop: one table
+  const addrW = sel <= 3 ? '40%' : '30%';
+  const table = `<div class="tbl-wrap"><table class="t" style="min-width:${Math.max(620, 240 + 150 * sel)}px"><colgroup><col style="width:${addrW}">${cols.map(() => '<col>').join('')}</colgroup><thead><tr><th scope="col" class="addr">Адреса</th>${cols.map((p) => `<th scope="col" title="${esc(p.name)}"><div class="ph">${p.fixed ? `<span class="st">${ICON.star(13)}</span>` : ''}<span>${esc(p.name)}</span></div></th>`).join('')}</tr></thead><tbody>` +
+    rows.map((r) => `<tr><th scope="row">${esc(r.address)}</th>${cols.map((p) => `<td>${deskCell(r.items[p.slug])}</td>`).join('')}</tr>`).join('') +
+    '</tbody></table></div>';
+
+  // phone: one card per store; stores with nothing in stock sit behind a button
+  const have = (r) => cols.filter((p) => inStock(r, p)).length;
+  const card = (r) => {
+    const h = have(r);
+    const certainlyNone = h === 0 && cols.every((p) => r.items[p.slug]);   // no failed lookups either
+    if (certainlyNone) return `<article class="sc zero"><div class="sch"><h3>${esc(r.address)}</h3><span class="badge b0">0 з ${sel}</span></div><p>Жодного з вибраних товарів немає</p></article>`;
+    return `<article class="sc"><div class="sch"><h3>${esc(r.address)}</h3><span class="badge${h ? '' : ' b0'}">${h} з ${sel}</span></div>` +
+      cols.map((p) => `<div class="pr"><span class="pst">${p.fixed ? ICON.star(13) : ''}</span><span class="pn" title="${esc(p.name)}">${esc(p.name)}</span>${mobCell(r.items[p.slug])}</div>`).join('') + '</article>';
+  };
+  const shown = rows.filter((r) => have(r) > 0), hidden = rows.filter((r) => have(r) === 0);
+  const mobile = `<div class="cards-m">${shown.length ? shown.map(card).join('') : '<p class="none-note">Жодного з вибраних товарів немає в магазинах міста.</p>'}` +
+    (hidden.length ? `<div id="more" hidden>${hidden.map(card).join('')}</div><button type="button" class="more" id="more-btn">Показати ще ${hidden.length} ${plural(hidden.length, 'магазин', 'магазини', 'магазинів')}</button>` : '') + '</div>';
+
+  $('#out').innerHTML = table + mobile;
+  const mb = $('#more-btn');
+  if (mb) mb.addEventListener('click', () => { $('#more').hidden = false; mb.hidden = true; });
 }
 
-$('#go').addEventListener('click', () => runSearch());
+let scrollToResults = false;
+$('#go').addEventListener('click', () => { scrollToResults = true; runSearch(); });
 
 async function runSearch() {
-  const btn = $('#go'), bar = $('#bar'), fill = bar.firstElementChild;
+  const bar = $('#bar'), fill = bar.firstElementChild;
   if (searching) { rerun = true; return; }
-  if (selected.size === 0) { searched = false; $('#out').innerHTML = ''; $('#status').innerHTML = '<span class="hint">Оберіть хоча б один товар, щоб побачити наявність.</span>'; return; }   // nothing selected: clear + hint
+  if (selected.size === 0) { searched = false; $('#head').innerHTML = ''; $('#out').innerHTML = ''; $('#status').innerHTML = '<span class="hint">Оберіть хоча б один товар, щоб побачити наявність.</span>'; return; }   // nothing selected: clear + hint
   searching = true;
-  btn.disabled = true; btn.textContent = 'Шукаю…';
-  $('#out').innerHTML = ''; $('#status').textContent = 'Починаю перевірку…';
+  setGo('Шукаю…', true);
+  $('#head').innerHTML = ''; $('#out').innerHTML = ''; $('#status').textContent = 'Починаю перевірку…';
   bar.style.display = 'block'; fill.style.width = '0';
   try {
     const city = $('#city').value;
@@ -389,13 +547,14 @@ async function runSearch() {
     const final = { city, failed, products: wanted.map((p) => p.slug), rows };
     render(final);
     searched = true;
+    if (scrollToResults && matchMedia('(max-width:639px)').matches) $('#head').scrollIntoView({ behavior: 'smooth', block: 'start' });   // on a phone the results sit below the filters
   } catch (e) {
     searched = false;
     showError('Помилка: ' + e.message);
   } finally {
-    searching = false;
+    searching = false; scrollToResults = false;
     bar.style.display = 'none';
-    btn.textContent = 'Шукати'; btn.disabled = false;
+    setGo('Шукати', false);
     if (rerun) { rerun = false; runSearch(); }
   }
 }
