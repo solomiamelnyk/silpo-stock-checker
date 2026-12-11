@@ -17,7 +17,6 @@ Names and images are always loaded from Silpo (never hard-coded) and cached.
 - Fonts IBM Plex Sans (text) and IBM Plex Mono (numbers, barcodes), loaded from Google Fonts. Accent `#FF6B00`, warm light background `#F6F4F1`.
 - Colours, sizes, spacing and radii come from the design references `design/design-desktop.html` and `design/design-mobile.html`.
 - All UI text is Ukrainian. The page name (tab title, home-screen name, brand) is **Silpo Checker**, with an orange "C + magnifier" icon (`public/favicon-32.png`, `icon-192.png`, `apple-touch-icon.png`).
-- **Christmas mood:** a gentle falling-snow animation on a canvas on top of the whole page. Decorative only: clicks pass through, it pauses while the tab is hidden, and it is off when the system has "reduce motion" enabled.
 
 ## Layout
 - **From 640 px wide (desktop / tablet):** a white filter panel on the left (300–360 px) and the results on the right. Between 640 and 940 px the panel sits above the results at full width.
@@ -58,7 +57,7 @@ While searching, the results area shows a loader instead of progress text: an or
 - Cell: ✅ quantity ("12 шт") with the price under it in mono type ("54,49 ₴"); "— Немає" when not available; "—" when the lookup failed.
 
 **Phone — store cards**
-- One card per store: address, a badge "N з M" (products in stock out of selected), and one row per selected product with quantity and price on the right, or "— Немає".
+- One card per store: address, a badge "N з M" (products in stock out of selected; not shown when only one product is selected), and one row per selected product with quantity and price on the right, or "— Немає".
 - Stores with **none** of the selected products in stock are hidden behind a "Показати ще N магазинів" button; stores with stock are shown first.
 - After a search the page scrolls to the results.
 

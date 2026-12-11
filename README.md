@@ -26,7 +26,7 @@ Your added products and your selection are remembered in the browser (localStora
 - Only stores with pickup enabled (`hasPickup`) are listed, because Silpo has duplicate records per address.
 - Caches (memory only, reset on page reload): stores 24 h, products 24 h, availability 5 min.
 - Errors from Silpo are logged in the browser console.
-- The look follows the references in `design/` (IBM Plex fonts from Google Fonts, accent `#FF6B00`). A gentle snow animation runs on top of the page; it is off when your system has "reduce motion" enabled.
+- The look follows the references in `design/` (IBM Plex fonts from Google Fonts, accent `#FF6B00`).
 
 ## Publishing
 Every push to `main` publishes the `public` folder to GitHub Pages (`.github/workflows/pages.yml`). The site is public even though the repository is private. After a deploy, browsers may keep the old page for up to 10 minutes: use a hard refresh (Cmd+Shift+R).
