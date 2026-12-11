@@ -609,6 +609,29 @@ addBox.addEventListener('submit', async (e) => {
 });
 
 init();
+
+// Keep an installed (home-screen) copy fresh. GitHub Pages lets browsers cache the page for 10 minutes and a
+// home-screen app can stay alive for days, so ask the server for the page itself (bypassing the cache) when
+// the app opens and each time it comes back to the foreground; if its ETag changed since last time, reload once.
+(function selfUpdate() {
+  if (location.protocol === 'file:') return;
+  const KEY = 'silpo-page-version';
+  let last = 0;
+  async function check() {
+    if (Date.now() - last < 60e3) return;   // at most once a minute
+    last = Date.now();
+    try {
+      const res = await fetch(location.pathname, { cache: 'no-store' });
+      const v = res.ok && (res.headers.get('etag') || res.headers.get('last-modified'));
+      if (!v) return;
+      const old = localStorage.getItem(KEY);
+      localStorage.setItem(KEY, v);   // stored before reloading, so a reload can never loop
+      if (old && old !== v && !searching) location.reload();
+    } catch { /* offline: keep the copy we have */ }
+  }
+  check();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+})();
 </script>
 </body>
 </html>

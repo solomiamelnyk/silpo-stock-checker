@@ -70,6 +70,7 @@ A single static page with no backend: nothing to install, no Node.js. It can be 
   - checks availability with one request per store per product (`/branches/<store>/products?search=<slug>`), at most 5 requests in flight at a time, retrying a failed request once
   - caches in memory only, reset on page reload: store list 24 h, product info 24 h, availability 5 min
   - remembers the added products and the selection in `localStorage`
+  - keeps an installed home-screen copy up to date: when the page opens and each time it returns to the foreground (at most once a minute) it fetches itself without the cache; if the server's ETag/Last-Modified changed since last time it reloads once (never during a search; not when opened as a local file). Needed because GitHub Pages lets browsers cache the page for 10 minutes and a home-screen app can stay alive for days.
 - `API_NOTES.md` — the Silpo endpoints that were discovered and how they are called.
 - `design/` — the design references (`design-desktop.html`, `design-mobile.html`) that the look is based on. Not used at run time.
 - `start.bat` (Windows) and `start.command` (macOS) — double-click to open `public/index.html` in the default browser.
