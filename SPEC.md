@@ -12,23 +12,31 @@ A small local web app that shows, for a chosen city in Ukraine, which Silpo stor
 Product name and image must be loaded from Silpo (not hard-coded), then cached locally.
 
 ## UI (single page, Ukrainian labels, clean and mobile-friendly)
-1. **Product cards** — two cards side by side. Each shows the product image and name.
-   Each card is a toggle (checkbox style). The user can select product 1, product 2 or both.
-   None are selected by default.
-   **Add product by link:** below the cards a "+ Додати товар" button opens a field ("Вставте посилання на товар з silpo.ua") with an "Додати" button.
-   - The server looks the product up from the link (`GET /api/product-from-url?url=...`); a new card (image + name) appears, selected, and the field closes.
-   - Accepted links: with or without `https://`, `www`, query string or trailing slash. Errors are shown under the field:
-     "Це не посилання на товар Сільпо", "Не вдалося знайти товар", "Цей товар вже додано", and a message when the limit of **6 products in total** is hit.
-   - Added cards behave like the two fixed ones (select/unselect, own column pair in the results). They have a small ✕ to remove them; the two fixed products cannot be removed.
-   - Added products are kept in the browser's localStorage (selected state is not). If a search result is on screen, adding or removing a product re-runs the search so the table matches the cards.
+1. **Product area, two sections separated by a thin divider**
+   - **"⭐ Улюблені" (Favourites)** at the top: the two original products (barcodes above). They always stay here and cannot be removed.
+     Compact cards in one row: small image (48 px), name on one line cut with `…` (full name on hover), a checkbox.
+     Visually calmer than the other section. On very narrow screens (≤ 480 px) the two cards stack one per row so the names stay readable.
+   - **"Інші товари" (Other products)** below: products added by link, as normal-size cards, each with a small ✕ to remove it.
+     If there are none, a hint is shown: "Додайте товар за посиланням з silpo.ua". The "+ Додати товар" button is under the cards.
+   - Each section has a small link "Вибрати всі" / "Зняти всі" (select all / clear all; the label toggles). The link is hidden for an empty section.
+   - **Defaults on first open:** both favourites selected, other products not selected (an added product is selected when it is added).
+   - **Remembered in the browser (localStorage):** the added products and which products are selected. Changing the selection never clears or starts a search by itself.
+   - **Add product by link:** "+ Додати товар" opens a field ("Вставте посилання на товар з silpo.ua") with an "Додати" button.
+     - The server looks the product up from the link (`GET /api/product-from-url?url=...`); a new card (image + name) appears in "Інші товари", selected, and the field closes.
+     - Accepted links: with or without `https://`, `www`, query string or trailing slash. Errors are shown under the field:
+       "Це не посилання на товар Сільпо", "Не вдалося знайти товар", "Цей товар вже додано", and a message when the limit of **6 products in total** is hit.
+     - Added cards behave like favourites (select/unselect, own column pair in the results).
+     - If a search result is on screen, adding or removing a product re-runs the search so the table matches the cards.
 2. **City dropdown** — all Ukrainian cities that have Silpo stores, sorted alphabetically.
    **Lviv (Львів) is preselected.** The list is loaded from Silpo's store list, not hard-coded.
 3. **Search button** ("Шукати"). Always enabled. Shows a loading state and progress while working. If no product is selected, clicking it clears the results and shows a hint ("Оберіть хоча б один товар…"). Changing products or city never clears or starts anything by itself.
-4. **Results table**
+4. **Results table** (one table; scrolls horizontally inside its own area on narrow screens)
    - Column 1: store address
-   - Then, per selected product (1 or 2), two columns under a header with the product name: **Кількість** and **Ціна**
+   - Then, per selected product, two columns under a header with the product name: **Кількість** and **Ціна**.
+     Favourite columns come first and are marked with ⭐ in the header, then the other products (in the order they were added).
+     Long names in the header are cut with `…`; the full name shows on hover.
    - Quantity cell: ✅ with number of bottles / ❌ not available (price cell empty) / "—" unknown (both cells "—")
-   - Stores where any selected product is available are sorted to the top
+   - Sorting: stores where a favourite is in stock first, then stores where any selected product is in stock, then the rest (each group by address)
    - A short summary line above the table, e.g. "12 stores in Lviv, product 1 available in 7"
 
 ## Architecture

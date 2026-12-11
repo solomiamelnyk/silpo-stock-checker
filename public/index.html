@@ -25,6 +25,22 @@
   #add-box label { flex-basis:100%; font-size:.9rem; color:#555; }
   #add-url { flex:1; min-width:200px; font:inherit; padding:11px 14px; border-radius:10px; border:1px solid #bbb; }
   #add-msg { color:var(--bad); font-size:.9rem; margin-top:6px; min-height:1.2em; }
+  h2 { font-size:1rem; margin:0; }
+  .sec-head { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 8px; }
+  button.linkbtn { background:none; border:0; color:var(--accent); padding:0; min-width:0; font-size:.85rem; font-weight:500; cursor:pointer; }
+  button.linkbtn[hidden] { display:none; }
+  hr.divider { border:0; border-top:1px solid var(--line); margin:18px 0; }
+  #fav h2 { font-size:.95rem; color:#555; }
+  .fav-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .fcard { display:flex; align-items:center; gap:8px; min-width:0; padding:6px 10px; background:#fafaf8; border:1px solid var(--line); border-radius:8px; cursor:pointer; user-select:none; font-size:.85rem; }
+  .fcard.on { border-color:var(--accent); background:#fff6ef; }
+  .fcard input { flex:none; width:16px; height:16px; margin:0; accent-color:var(--accent); }
+  .fcard img { flex:none; width:48px; height:48px; object-fit:contain; }
+  .fcard .name { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  @media (max-width:480px) { .fav-cards { grid-template-columns:1fr; } }
+  #other-empty { color:#777; font-size:.9rem; padding:6px 0 2px; }
+  #other-empty[hidden] { display:none; }
+  .hn { max-width:150px; margin:0 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .row { display:flex; gap:12px; margin:16px 0; flex-wrap:wrap; }
   select, button { font:inherit; padding:11px 14px; border-radius:10px; border:1px solid #bbb; background:#fff; }
   select { flex:1; min-width:180px; appearance:none; -webkit-appearance:none; padding-right:40px; cursor:pointer;
@@ -46,7 +62,8 @@
   td.c { border-left:1px solid var(--line); }
   .em { margin-right:6px; font-weight:400; }
   #out { overflow-x:auto; }
-  #out table { min-width:max-content; width:100%; }
+  #out table { width:100%; }
+  .star { margin-right:5px; }
   .hint { font-size:.8rem; color:#777; }
   @media (max-width:520px) { th,td { padding:7px 6px; font-size:.9rem; } }
 </style>
@@ -54,7 +71,15 @@
 <body>
 <main>
   <h1>Наявність у магазинах Сільпо</h1>
-  <div class="cards" id="cards"><div class="hint">Завантаження товарів…</div></div>
+  <section id="fav">
+    <div class="sec-head"><h2><span class="star">⭐</span>Улюблені</h2><button type="button" class="linkbtn" id="fav-all" hidden></button></div>
+    <div class="fav-cards" id="fav-cards"><div class="hint">Завантаження товарів…</div></div>
+  </section>
+  <hr class="divider">
+  <section id="other">
+    <div class="sec-head"><h2>Інші товари</h2><button type="button" class="linkbtn" id="other-all" hidden></button></div>
+    <div id="other-empty" hidden>Додайте товар за посиланням з silpo.ua</div>
+    <div class="cards" id="cards"></div>
   <div id="add">
     <button id="add-toggle" type="button" class="ghost">+ Додати товар</button>
     <form id="add-box" hidden>
@@ -64,6 +89,7 @@
     </form>
     <div id="add-msg" role="alert"></div>
   </div>
+  </section>
   <div class="row">
     <select id="city" aria-label="Місто"></select>
     <button id="go" disabled>Шукати</button>
@@ -92,23 +118,59 @@ const saveExtras = () => localStorage.setItem(LS_KEY, JSON.stringify(products.fi
 
 function showError(msg) { $('#status').innerHTML = `<div class="err">${esc(msg)}</div>`; }
 
+const LS_SEL = 'silpo-selected-products';
+const loadSelection = () => { try { const a = JSON.parse(localStorage.getItem(LS_SEL)); return Array.isArray(a) ? a : null; } catch { return null; } };
+const saveSelection = () => localStorage.setItem(LS_SEL, JSON.stringify([...selected]));
+
+function bindCard(c) {
+  const slug = c.dataset.s;
+  c.querySelector('input').addEventListener('change', (e) => {
+    if (e.target.checked) selected.add(slug); else selected.delete(slug);
+    c.classList.toggle('on', e.target.checked);
+    saveSelection();
+    updateAllLinks();
+  });
+  const rm = c.querySelector('.rm');
+  if (rm) rm.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); removeProduct(slug); });
+}
+
+function updateAllLinks() {
+  for (const [id, list] of [['#fav-all', products.filter((p) => p.fixed)], ['#other-all', products.filter((p) => !p.fixed)]]) {
+    const b = $(id);
+    b.hidden = list.length === 0;
+    b.textContent = list.length && list.every((p) => selected.has(p.slug)) ? 'Зняти всі' : 'Вибрати всі';
+  }
+}
+
+function toggleAll(fixed) {
+  const list = products.filter((p) => !!p.fixed === fixed);
+  const all = list.length && list.every((p) => selected.has(p.slug));
+  list.forEach((p) => (all ? selected.delete(p.slug) : selected.add(p.slug)));
+  saveSelection();
+  renderCards();
+}
+$('#fav-all').addEventListener('click', () => toggleAll(true));
+$('#other-all').addEventListener('click', () => toggleAll(false));
+
 function renderCards() {
-  $('#cards').innerHTML = products.map((p) => `
-    <label class="card ${selected.has(p.slug) ? 'on' : ''}" data-s="${esc(p.slug)}">
-      <input type="checkbox" ${selected.has(p.slug) ? 'checked' : ''}>
-      ${p.fixed ? '' : '<button type="button" class="rm" title="Прибрати товар" aria-label="Прибрати товар">✕</button>'}
-      <img src="${esc(p.image)}" alt="" onerror="this.onerror=null;this.style.visibility='hidden'">
+  const checked = (p) => (selected.has(p.slug) ? 'checked' : '');
+  const on = (p) => (selected.has(p.slug) ? 'on' : '');
+  const img = (p) => `<img src="${esc(p.image)}" alt="" onerror="this.onerror=null;this.style.visibility='hidden'">`;
+  $('#fav-cards').innerHTML = products.filter((p) => p.fixed).map((p) => `
+    <label class="fcard ${on(p)}" data-s="${esc(p.slug)}" title="${esc(p.name)}">
+      <input type="checkbox" ${checked(p)}>${img(p)}<span class="name">${esc(p.name)}</span>
+    </label>`).join('');
+  const others = products.filter((p) => !p.fixed);
+  $('#cards').innerHTML = others.map((p) => `
+    <label class="card ${on(p)}" data-s="${esc(p.slug)}">
+      <input type="checkbox" ${checked(p)}>
+      <button type="button" class="rm" title="Прибрати товар" aria-label="Прибрати товар">✕</button>
+      ${img(p)}
       <div class="name">${esc(p.name)}</div>
     </label>`).join('');
-  document.querySelectorAll('.card').forEach((c) => {
-    const slug = c.dataset.s;
-    c.querySelector('input').addEventListener('change', (e) => {
-      if (e.target.checked) selected.add(slug); else selected.delete(slug);
-      c.classList.toggle('on', e.target.checked);
-    });
-    const rm = c.querySelector('.rm');
-    if (rm) rm.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); removeProduct(slug); });
-  });
+  $('#other-empty').hidden = others.length > 0;
+  document.querySelectorAll('.fcard, .card').forEach(bindCard);
+  updateAllLinks();
   $('#go').disabled = false;
 }
 
@@ -116,6 +178,7 @@ function removeProduct(slug) {
   products = products.filter((p) => p.slug !== slug);
   selected.delete(slug);
   saveExtras();
+  saveSelection();
   renderCards();
   $('#add-msg').textContent = '';
   if (searched) runSearch();   // keep the table in step with the cards
@@ -136,11 +199,13 @@ async function init() {
     const [pr, cr] = await Promise.all([api('/api/products'), api('/api/cities')]);
     const fixed = (await pr.json()).map((p) => ({ ...p, fixed: true }));
     products = fixed.concat(loadExtras().filter((e) => !fixed.some((f) => f.slug === e.slug || f.id === e.id)));
+    const saved = loadSelection();   // null = first visit: favourites on, others off
+    (saved === null ? products.filter((p) => p.fixed).map((p) => p.slug) : saved).forEach((sl) => { if (products.some((p) => p.slug === sl)) selected.add(sl); });
     renderCards();
     const cities = await cr.json();
     $('#city').innerHTML = cities.map((c) => `<option value="${esc(c.name)}" ${c.name === 'Львів' ? 'selected' : ''}>${esc(c.name)} (${c.stores})</option>`).join('');
   } catch (e) {
-    $('#cards').innerHTML = '';
+    $('#fav-cards').innerHTML = '';
     showError('Не вдалося завантажити дані з Сільпо: ' + e.message);
   }
 }
@@ -154,15 +219,17 @@ function cells(it) {
 function render(d) {
   const cols = d.products.map((b) => products.find((p) => p.slug === b)).filter(Boolean);
   d = { ...d, products: cols.map((p) => p.slug) };
-  const has = (r) => d.products.some((b) => r.items[b] && r.items[b].stock > 0);
-  const rows = d.rows.slice().sort((a, b) => has(b) - has(a) || a.address.localeCompare(b.address, 'uk'));
+  const inStock = (r, p) => r.items[p.slug] && r.items[p.slug].stock > 0;
+  // favourite in stock first, then any product in stock, then the rest
+  const score = (r) => (cols.some((p) => p.fixed && inStock(r, p)) ? 2 : 0) + (cols.some((p) => inStock(r, p)) ? 1 : 0);
+  const rows = d.rows.slice().sort((a, b) => score(b) - score(a) || a.address.localeCompare(b.address, 'uk'));
   const parts = cols.map((p) => {
     const n = d.rows.filter((r) => r.items[p.slug] && r.items[p.slug].stock > 0).length;
     return `«${esc(p.name)}» є у ${n}`;
   });
   $('#status').innerHTML = `${d.rows.length} магазинів у місті ${esc(d.city)}: ${parts.join('; ')}.` +
     (d.failed ? ` <span class="warn">Не вдалося перевірити запитів: ${d.failed} (позначено «—»).</span>` : '');
-  $('#out').innerHTML = `<table><thead><tr><th rowspan="2">Адреса</th>${cols.map((p) => `<th colspan="2" class="pn">${esc(p.name)}</th>`).join('')}</tr><tr>${cols.map(() => '<th class="sub">Кількість</th><th class="sub">Ціна</th>').join('')}</tr></thead><tbody>` +
+  $('#out').innerHTML = `<table><thead><tr><th rowspan="2">Адреса</th>${cols.map((p) => `<th colspan="2" class="pn"><div class="hn" title="${esc(p.name)}">${p.fixed ? '<span class="star">⭐</span>' : ''}${esc(p.name)}</div></th>`).join('')}</tr><tr>${cols.map(() => '<th class="sub">Кількість</th><th class="sub">Ціна</th>').join('')}</tr></thead><tbody>` +
     rows.map((r) => `<tr><td>${esc(r.address)}</td>${d.products.map((b) => cells(r.items[b])).join('')}</tr>`).join('') +
     '</tbody></table>';
 }
@@ -236,6 +303,7 @@ addBox.addEventListener('submit', async (e) => {
     products.push({ id: d.id, slug: d.slug, name: d.name, image: d.image });
     selected.add(d.slug);
     saveExtras();
+    saveSelection();
     renderCards();
     addUrl.value = ''; addBox.hidden = true;
     if (searched) runSearch();   // add the new column to the table
