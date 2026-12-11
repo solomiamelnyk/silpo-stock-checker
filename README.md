@@ -9,7 +9,7 @@ No server, no Node, nothing to install: it is a single static page that calls Si
 
 ## How it works
 - `public/index.html` holds all the logic and calls Silpo's public API (see `API_NOTES.md`). Silpo answers with permissive CORS headers, so no proxy is needed.
-- The two original beers live in "⭐ Улюблені" (selected on first open, can't be removed). Everything you add goes to "Інші товари".
+- The two original beers live in "⭐ Улюблені" (not selected on first open, can't be removed). Everything you add goes to "Інші товари".
 - Added products and your selection are kept in the browser (localStorage).
 - Extra products: use "+ Додати товар" and paste a silpo.ua product link (max 6 products in total). They are remembered in the browser (localStorage).
 - Silpo has no bulk stock endpoint, so a search makes one request per store per product. At most 5 requests run at once.

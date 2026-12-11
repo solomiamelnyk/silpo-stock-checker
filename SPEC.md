@@ -19,7 +19,7 @@ Product name and image must be loaded from Silpo (not hard-coded), then cached l
    - **"Інші товари" (Other products)** below: products added by link, as normal-size cards, each with a small ✕ to remove it.
      If there are none, a hint is shown: "Додайте товар за посиланням з silpo.ua". The "+ Додати товар" button is under the cards.
    - Each section has a small link "Вибрати всі" / "Зняти всі" (select all / clear all; the label toggles). The link is hidden for an empty section.
-   - **Defaults on first open:** both favourites selected, other products not selected (an added product is selected when it is added).
+   - **Defaults on first open:** nothing selected, favourites included (an added product is selected when it is added). After that the last selection is remembered.
    - **Remembered in the browser (localStorage):** the added products and which products are selected. Changing the selection never clears or starts a search by itself.
    - **Add product by link:** "+ Додати товар" opens a field ("Вставте посилання на товар з silpo.ua") with an "Додати" button.
      - The page looks the product up from the link (it takes the slug from the URL and asks Silpo for the product); a new card (image + name) appears in "Інші товари", selected, and the field closes.
@@ -49,6 +49,8 @@ Product name and image must be loaded from Silpo (not hard-coded), then cached l
    - **From 640px wide:** filters in a white panel on the left (brand, city, ⭐ favourites with barcode and check box, other products with photo and ✕, "Додати товар за посиланням", Шукати) and the results on the right: title "N магазинів у місті X", subtitle, one chip per product ("… є у N"), and the table.
    - **Below 640px:** filters on top in a card; the table is replaced by one card per store (address, badge "N з M", one row per selected product with quantity and price). Stores with none of the selected products in stock are hidden behind a "Показати ще N магазинів" button. After a search the page scrolls to the results.
    - Same features as before: favourites, add by link, ✕, saved selection, progress while searching, snow.
+
+9. **Filter chips:** the chip under the results title ("Пиво … є у 10") is a toggle button. Click one or more chips to narrow the results to stores where **all** the chosen products are in stock; the title then reads "5 з 23 магазинів…", and "Скинути фільтри" clears it. The numbers on the chips always show the totals for the whole city. A new search resets the filters.
 
 ## Architecture
 A single static page with no backend: nothing to install, no Node.js. It can be opened as a local file or hosted on any static host.

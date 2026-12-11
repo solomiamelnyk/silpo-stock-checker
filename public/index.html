@@ -103,6 +103,12 @@
   .chip .ct { display:flex; gap:.3em; min-width:0; }
   .chip .yy { white-space:nowrap; }
   .chip .cn { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:300px; }
+  .chip { font:inherit; color:inherit; text-align:left; cursor:pointer; }
+  .chip:hover { border-color:var(--dash); }
+  .chip.on { border-color:var(--accent); background:var(--sel); }
+  .chip.on strong { color:var(--link); }
+  .chip:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
+  .chips .linkbtn { padding:8px 4px; }
   .chip .st { color:var(--accent); }
   #status { color:var(--muted); font-size:14px; }
   #status:empty { display:none; }
@@ -116,9 +122,9 @@
   .t { width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed; font-size:15px; }
   .t thead th { text-align:left; padding:14px; background:var(--head); border-bottom:1px solid var(--line); font-size:13px; font-weight:600; }
   .t thead th.addr { padding:14px 18px; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
-  .ph { display:flex; align-items:center; gap:6px; }
-  .ph .st { color:var(--link); }
-  .ph span:last-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ph { display:flex; align-items:flex-start; gap:6px; }
+  .ph .st { color:var(--link); margin-top:2px; }
+  .ph span:last-child { min-width:0; line-height:1.3; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow-wrap:anywhere; }   /* up to two lines, full name on hover */
   .t tbody th, .t tbody td { padding:14px; border-bottom:1px solid var(--row); text-align:left; vertical-align:top; }
   .t tbody th { padding:14px 18px; font-weight:500; }
   .t tbody tr:last-child > * { border-bottom:none; }
@@ -143,7 +149,7 @@
     .chips { gap:8px; }
     .chip { gap:6px; padding:6px 12px; font-size:13px; }
     .chip .cn { max-width:200px; }
-    .tbl-wrap { display:none; }
+    .tbl-wrap, .dm-only { display:none; }
     .cards-m { display:flex; flex-direction:column; gap:14px; }
   }
   .sc { background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px 16px 6px; }
@@ -441,8 +447,8 @@ async function init() {
     const [fixedRaw, stores] = await Promise.all([Promise.all(BARCODES.map(getFixedProduct)), getStores()]);
     const fixed = fixedRaw.map((p) => ({ ...p, fixed: true }));
     products = fixed.concat(loadExtras().filter((e) => !fixed.some((f) => f.slug === e.slug || f.id === e.id)));
-    const saved = loadSelection();   // null = first visit: favourites on, others off
-    (saved === null ? products.filter((p) => p.fixed).map((p) => p.slug) : saved).forEach((sl) => { if (products.some((p) => p.slug === sl)) selected.add(sl); });
+    const saved = loadSelection();   // null = first visit: nothing selected
+    (saved === null ? [] : saved).forEach((sl) => { if (products.some((p) => p.slug === sl)) selected.add(sl); });
     renderCards();
     const counts = {};
     stores.forEach((s) => { counts[s.city] = (counts[s.city] || 0) + 1; });
@@ -467,12 +473,18 @@ function mobCell(it) {
   return `<span class="no">${ICON.dash(14)}Немає</span>`;
 }
 
+let lastData = null;
+const filt = new Set();   // slugs of products the results are narrowed to (stores must have ALL of them in stock)
+
 function render(d) {
+  lastData = d;
   const cols = d.products.map((b) => products.find((p) => p.slug === b)).filter(Boolean);
   const inStock = (r, p) => !!(r.items[p.slug] && r.items[p.slug].stock > 0);
   // favourite in stock first, then any product in stock, then the rest
   const score = (r) => (cols.some((p) => p.fixed && inStock(r, p)) ? 2 : 0) + (cols.some((p) => inStock(r, p)) ? 1 : 0);
   const rows = d.rows.slice().sort((a, b) => score(b) - score(a) || a.address.localeCompare(b.address, 'uk'));
+  for (const sl of [...filt]) if (!cols.some((p) => p.slug === sl)) filt.delete(sl);   // a removed product can't filter
+  const vis = filt.size ? rows.filter((r) => cols.every((p) => !filt.has(p.slug) || inStock(r, p))) : rows;
   const n = rows.length, sel = cols.length;
 
   const times = rows.flatMap((r) => cols.map((p) => r.items[p.slug] && r.items[p.slug].t)).filter(Boolean);
@@ -480,20 +492,22 @@ function render(d) {
   const upd = age < 60e3 ? 'оновлено щойно' : `оновлено ${Math.round(age / 60e3)} хв тому`;
   const chips = cols.map((p) => {
     const c = rows.filter((r) => inStock(r, p)).length;
-    return `<div class="chip">${p.fixed ? `<span class="st">${ICON.star(13)}</span>` : ''}<span class="ct"><span class="cn" title="${esc(p.name)}">${esc(p.name)}</span><span class="yy">є&nbsp;у</span></span><strong class="mono">${c}</strong></div>`;
+    return `<button type="button" class="chip${filt.has(p.slug) ? ' on' : ''}" data-s="${esc(p.slug)}" aria-pressed="${filt.has(p.slug)}" title="Показати лише магазини, де є цей товар">${p.fixed ? `<span class="st">${ICON.star(13)}</span>` : ''}<span class="ct"><span class="cn" title="${esc(p.name)}">${esc(p.name)}</span><span class="yy">є&nbsp;у</span></span><strong class="mono">${c}</strong></button>`;
   }).join('');
   $('#head').innerHTML = `
     <div>
-      <h2 class="title">${n} ${plural(n, 'магазин', 'магазини', 'магазинів')} у місті ${esc(d.city)}</h2>
+      <h2 class="title">${filt.size ? `${vis.length} з ${n}` : n} ${plural(filt.size ? vis.length : n, 'магазин', 'магазини', 'магазинів')} у місті ${esc(d.city)}</h2>
       <p class="sub"><span class="dm">Вибрано ${sel} ${plural(sel, 'товар', 'товари', 'товарів')} · кількість і ціна в кожному магазині · ${upd}</span><span class="mm">Кількість і ціна в кожному магазині · ${upd}</span>${d.failed ? ` <span class="warn">· Не вдалося перевірити запитів: ${d.failed} (позначено «—»)</span>` : ''}</p>
     </div>
-    <div class="chips">${chips}</div>`;
+    <div class="chips">${chips}${filt.size ? '<button type="button" class="linkbtn" id="chips-reset">Скинути фільтри</button>' : ''}</div>`;
+  $('#head').querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => { const sl = c.dataset.s; if (filt.has(sl)) filt.delete(sl); else filt.add(sl); render(lastData); }));
+  const reset = $('#chips-reset'); if (reset) reset.addEventListener('click', () => { filt.clear(); render(lastData); });
   $('#status').innerHTML = '';
 
   // desktop: one table
   const addrW = sel <= 3 ? '40%' : '30%';
   const table = `<div class="tbl-wrap"><table class="t" style="min-width:${Math.max(620, 240 + 150 * sel)}px"><colgroup><col style="width:${addrW}">${cols.map(() => '<col>').join('')}</colgroup><thead><tr><th scope="col" class="addr">Адреса</th>${cols.map((p) => `<th scope="col" title="${esc(p.name)}"><div class="ph">${p.fixed ? `<span class="st">${ICON.star(13)}</span>` : ''}<span>${esc(p.name)}</span></div></th>`).join('')}</tr></thead><tbody>` +
-    rows.map((r) => `<tr><th scope="row">${esc(r.address)}</th>${cols.map((p) => `<td>${deskCell(r.items[p.slug])}</td>`).join('')}</tr>`).join('') +
+    vis.map((r) => `<tr><th scope="row">${esc(r.address)}</th>${cols.map((p) => `<td>${deskCell(r.items[p.slug])}</td>`).join('')}</tr>`).join('') +
     '</tbody></table></div>';
 
   // phone: one card per store; stores with nothing in stock sit behind a button
@@ -505,11 +519,11 @@ function render(d) {
     return `<article class="sc"><div class="sch"><h3>${esc(r.address)}</h3><span class="badge${h ? '' : ' b0'}">${h} з ${sel}</span></div>` +
       cols.map((p) => `<div class="pr"><span class="pst">${p.fixed ? ICON.star(13) : ''}</span><span class="pn" title="${esc(p.name)}">${esc(p.name)}</span>${mobCell(r.items[p.slug])}</div>`).join('') + '</article>';
   };
-  const shown = rows.filter((r) => have(r) > 0), hidden = rows.filter((r) => have(r) === 0);
-  const mobile = `<div class="cards-m">${shown.length ? shown.map(card).join('') : '<p class="none-note">Жодного з вибраних товарів немає в магазинах міста.</p>'}` +
+  const shown = vis.filter((r) => have(r) > 0), hidden = vis.filter((r) => have(r) === 0);
+  const mobile = `<div class="cards-m">${shown.length ? shown.map(card).join('') : `<p class="none-note">${filt.size ? 'Немає магазинів, де є всі вибрані товари.' : 'Жодного з вибраних товарів немає в магазинах міста.'}</p>`}` +
     (hidden.length ? `<div id="more" hidden>${hidden.map(card).join('')}</div><button type="button" class="more" id="more-btn">Показати ще ${hidden.length} ${plural(hidden.length, 'магазин', 'магазини', 'магазинів')}</button>` : '') + '</div>';
 
-  $('#out').innerHTML = table + mobile;
+  $('#out').innerHTML = (vis.length || !filt.size ? table : '<div class="empty dm-only">Немає магазинів, де є всі вибрані товари.</div>') + mobile;
   const mb = $('#more-btn');
   if (mb) mb.addEventListener('click', () => { $('#more').hidden = false; mb.hidden = true; });
 }
@@ -521,7 +535,7 @@ async function runSearch() {
   const bar = $('#bar'), fill = bar.firstElementChild;
   if (searching) { rerun = true; return; }
   if (selected.size === 0) { searched = false; $('#head').innerHTML = ''; $('#out').innerHTML = ''; $('#status').innerHTML = '<span class="hint">Оберіть хоча б один товар, щоб побачити наявність.</span>'; return; }   // nothing selected: clear + hint
-  searching = true;
+  searching = true; filt.clear();
   setGo('Шукаю…', true);
   $('#head').innerHTML = ''; $('#out').innerHTML = ''; $('#status').textContent = 'Починаю перевірку…';
   bar.style.display = 'block'; fill.style.width = '0';
