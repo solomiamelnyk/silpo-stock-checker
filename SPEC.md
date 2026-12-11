@@ -43,7 +43,7 @@ Product name and image must be loaded from Silpo (not hard-coded), then cached l
 - `server.js` — small Node.js server (no framework, or Express only if needed). It:
   - serves `public/index.html`
   - exposes `GET /api/products`, `GET /api/product-from-url?url=...`, `GET /api/cities`, `GET /api/availability?city=...&products=<slug>,<slug>,...` (up to 6 product slugs)
-  - calls Silpo's endpoints server-side (avoids browser CORS limits), with sensible caching
+  - calls Silpo endpoints directly from the browser (Silpo sends permissive CORS headers), with in-memory caching
     (store list: 24 h, product info: 24 h, availability: 5 min)
 - `public/index.html` — one file with HTML, CSS and vanilla JS (no build step).
 - `API_NOTES.md` — the Silpo endpoints that were discovered and how they are called.

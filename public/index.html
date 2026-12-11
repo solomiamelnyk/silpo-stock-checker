@@ -184,25 +184,116 @@ function removeProduct(slug) {
   if (searched) runSearch();   // keep the table in step with the cards
 }
 
-async function api(path) {
-  const r = await fetch(path);
-  if (!r.ok) {
-    let m = 'Помилка ' + r.status;
-    try { m = (await r.json()).error || m; } catch {}
-    throw new Error(m);
-  }
-  return r;
+// ---------- Silpo API (called straight from the browser; Silpo allows cross-origin requests) ----------
+const API = 'https://sf-ecom-api.silpo.ua/v1/uk';
+const NO_BRANCH = '00000000-0000-0000-0000-000000000000';
+const BARCODES = ['4820251790170', '4820251790316'];
+const MAX_PARALLEL = 5;
+const TTL = { stores: 24 * 3600e3, products: 24 * 3600e3, stock: 5 * 60e3 };
+const SLUG_RE = /^[a-z0-9][a-z0-9_-]{2,200}$/i;
+
+// ponytail: in-memory only (lost on reload); move to localStorage if the 700 KB branch list refetch bothers you
+const cache = new Map();
+function cached(key, ttl, loader) {
+  const hit = cache.get(key);
+  if (hit && hit.exp > Date.now()) return hit.promise;
+  const promise = loader();
+  cache.set(key, { exp: Date.now() + ttl, promise });
+  promise.catch(() => { if (cache.get(key)?.promise === promise) cache.delete(key); });   // do not keep failures
+  return promise;
+}
+
+// global limit of 5 requests in flight
+let active = 0;
+const waiting = [];
+function slot() {
+  return new Promise((resolve) => {
+    const go = () => { active++; resolve(() => { active--; waiting.length && waiting.shift()(); }); };
+    active < MAX_PARALLEL ? go() : waiting.push(go);
+  });
+}
+
+async function silpo(pathAndQuery) {
+  const release = await slot();
+  try {
+    let lastErr;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(API + pathAndQuery, { signal: AbortSignal.timeout(15000) });
+        if (res.status === 404) { const nf = new Error('HTTP 404'); nf.status = 404; throw nf; }
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } catch (e) { if (e.status === 404) throw e; lastErr = e; }
+    }
+    console.error(`[silpo] FAILED ${API}${pathAndQuery}: ${lastErr.message}`);
+    throw lastErr;
+  } finally { release(); }
+}
+
+const imageUrl = (icon) => icon && `https://images.silpo.ua/products/300x300/webp/${icon}`;
+
+function getStores() {
+  return cached('stores', TTL.stores, async () => {
+    const d = await silpo('/branches/');
+    return d.items
+      // pickup stores only: Silpo lists extra records per address (delivery-only/legacy) that duplicate rows
+      .filter((b) => b.hasPickup === true && b.cityFull && b.cityFull.trim())
+      .map((b) => ({ id: b.branchId, city: b.cityFull.trim(), address: b.addressFull }));
+  });
+}
+
+// Product by slug (what silpo.ua itself calls for a product page). Cached 24 h.
+function getProductBySlug(slug) {
+  return cached('product:' + slug, TTL.products, async () => {
+    const d = await silpo(`/branches/${NO_BRANCH}/products/${encodeURIComponent(slug)}`);
+    if (!d || !d.id || !d.slug) throw new Error('Unexpected product response');
+    return { id: d.id, slug: d.slug, name: d.title, image: imageUrl(d.icon), price: d.price };
+  });
+}
+
+// The two fixed products are identified by barcode (search), then resolved like any other product.
+function getFixedProduct(barcode) {
+  return cached('barcode:' + barcode, TTL.products, async () => {
+    const d = await silpo(`/branches/${NO_BRANCH}/products?search=${barcode}&limit=5`);
+    const p = d.items && d.items[0];
+    if (!p) throw new Error('Product not found: ' + barcode);
+    return { ...(await getProductBySlug(p.slug)), barcode, fixed: true };
+  });
+}
+
+// Accepts "silpo.ua/product/<slug>" with/without scheme, www, query, hash or trailing slash.
+function slugFromUrl(raw) {
+  let u;
+  try { u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw.trim()) ? raw.trim() : 'https://' + raw.trim()); } catch { return null; }
+  if (!['http:', 'https:'].includes(u.protocol) || !/^(www\.)?silpo\.ua$/i.test(u.hostname)) return null;
+  const m = u.pathname.match(/^(?:\/(?:uk|en|ru))?\/product\/([^/]+)\/?$/i);
+  if (!m) return null;
+  let slug; try { slug = decodeURIComponent(m[1]); } catch { return null; }
+  return SLUG_RE.test(slug) ? slug : null;
+}
+
+// returns {stock, price} (stock 0 = not listed or out of stock); throws on failure
+function getStock(storeId, product) {
+  return cached(`stock:${storeId}:${product.id}`, TTL.stock, async () => {
+    // search by slug returns the same stock as search by barcode (verified on all Lviv stores)
+    const d = await silpo(`/branches/${storeId}/products?search=${encodeURIComponent(product.slug)}&limit=5`);
+    const item = (d.items || []).find((i) => i.id === product.id);
+    if (!item) return { stock: 0, price: null };
+    return { stock: item.stock || 0, price: item.price };
+  });
 }
 
 async function init() {
   try {
-    const [pr, cr] = await Promise.all([api('/api/products'), api('/api/cities')]);
-    const fixed = (await pr.json()).map((p) => ({ ...p, fixed: true }));
+    const [fixedRaw, stores] = await Promise.all([Promise.all(BARCODES.map(getFixedProduct)), getStores()]);
+    const fixed = fixedRaw.map((p) => ({ ...p, fixed: true }));
     products = fixed.concat(loadExtras().filter((e) => !fixed.some((f) => f.slug === e.slug || f.id === e.id)));
     const saved = loadSelection();   // null = first visit: favourites on, others off
     (saved === null ? products.filter((p) => p.fixed).map((p) => p.slug) : saved).forEach((sl) => { if (products.some((p) => p.slug === sl)) selected.add(sl); });
     renderCards();
-    const cities = await cr.json();
+    const counts = {};
+    stores.forEach((s) => { counts[s.city] = (counts[s.city] || 0) + 1; });
+    const cities = Object.keys(counts).sort((a, b) => a.localeCompare(b, 'uk')).map((name) => ({ name, stores: counts[name] }));
     $('#city').innerHTML = cities.map((c) => `<option value="${esc(c.name)}" ${c.name === 'Львів' ? 'selected' : ''}>${esc(c.name)} (${c.stores})</option>`).join('');
   } catch (e) {
     $('#fav-cards').innerHTML = '';
@@ -245,29 +336,25 @@ async function runSearch() {
   $('#out').innerHTML = ''; $('#status').textContent = 'Починаю перевірку…';
   bar.style.display = 'block'; fill.style.width = '0';
   try {
-    const q = new URLSearchParams({ city: $('#city').value, products: products.filter((p) => selected.has(p.slug)).map((p) => p.slug).join(',') });
-    const r = await api('/api/availability?' + q);
-    const reader = r.body.getReader(), dec = new TextDecoder();
-    let buf = '', stores = 0, final = null;
-    const handle = (m) => {
-      if (m.type === 'start') stores = m.stores;
-      if (m.type === 'progress') {
-        fill.style.width = (100 * m.done / m.total) + '%';
-        $('#status').textContent = `Перевірено ${m.done} із ${m.total} запитів (${stores} магазинів)…`;
-      }
-      if (m.type === 'done') final = m;
-    };
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let i;
-      while ((i = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, i); buf = buf.slice(i + 1);
-        if (line.trim()) handle(JSON.parse(line));
-      }
-    }
-    if (!final) throw new Error('З’єднання перервано до завершення перевірки');
+    const city = $('#city').value;
+    const wanted = products.filter((p) => selected.has(p.slug));
+    let stores;
+    try { stores = (await getStores()).filter((s) => s.city === city); }
+    catch (e) { throw new Error('Сільпо недоступне: ' + e.message); }
+    if (!stores.length) throw new Error('У цьому місті немає магазинів');
+
+    const total = stores.length * wanted.length;
+    let done = 0, failed = 0;
+    $('#status').textContent = `Перевірено 0 із ${total} запитів (${stores.length} магазинів)…`;
+    const rows = stores.map((s) => ({ id: s.id, address: s.address, items: {} }));
+    await Promise.all(rows.flatMap((row, i) => wanted.map(async (p) => {
+      try { row.items[p.slug] = await getStock(stores[i].id, p); }
+      catch { row.items[p.slug] = null; failed++; }
+      done++;
+      fill.style.width = (100 * done / total) + '%';
+      $('#status').textContent = `Перевірено ${done} із ${total} запитів (${stores.length} магазинів)…`;
+    })));   // concurrency is bounded inside silpo()
+    const final = { city, failed, products: wanted.map((p) => p.slug), rows };
     render(final);
     searched = true;
   } catch (e) {
@@ -295,9 +382,10 @@ addBox.addEventListener('submit', async (e) => {
   if (!link) { addMsg.textContent = 'Це не посилання на товар Сільпо'; return; }
   go.disabled = true; go.textContent = 'Шукаю…'; addMsg.textContent = '';
   try {
-    const r = await fetch('/api/product-from-url?' + new URLSearchParams({ url: link }));
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || 'Не вдалося знайти товар');
+    const slug = slugFromUrl(link);
+    if (!slug) throw new Error('Це не посилання на товар Сільпо');
+    let d;
+    try { d = await getProductBySlug(slug); } catch { throw new Error('Не вдалося знайти товар'); }
     if (products.some((p) => p.id === d.id || p.slug === d.slug)) throw new Error('Цей товар вже додано');
     if (products.length >= MAX_PRODUCTS) throw new Error(`Можна додати не більше ${MAX_PRODUCTS} товарів разом`);
     products.push({ id: d.id, slug: d.slug, name: d.name, image: d.image });
@@ -308,7 +396,7 @@ addBox.addEventListener('submit', async (e) => {
     addUrl.value = ''; addBox.hidden = true;
     if (searched) runSearch();   // add the new column to the table
   } catch (err) {
-    addMsg.textContent = err instanceof TypeError ? 'Не вдалося знайти товар' : err.message;
+    addMsg.textContent = err.message;
   } finally {
     go.disabled = false; go.textContent = 'Додати';
   }
