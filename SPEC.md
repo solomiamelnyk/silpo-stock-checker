@@ -39,6 +39,8 @@ Product name and image must be loaded from Silpo (not hard-coded), then cached l
    - Sorting: stores where a favourite is in stock first, then stores where any selected product is in stock, then the rest (each group by address)
    - A short summary line above the table, e.g. "12 stores in Lviv, product 1 available in 7"
 
+5. **Christmas mood:** a gentle falling-snow animation drawn on a canvas on top of the whole page. It is purely decorative: clicks pass through it, it pauses while the tab is hidden, and it is switched off for users who have "reduce motion" enabled in their system settings.
+
 ## Architecture
 A single static page with no backend: nothing to install, no Node.js. It can be opened as a local file or hosted on any static host.
 - `public/index.html` — one file with HTML, CSS and vanilla JS (no build step, no dependencies). It does everything:
