@@ -271,7 +271,7 @@ function updateAllLinks() {
   for (const [id, list] of [['#fav-all', products.filter((p) => p.fixed)], ['#other-all', products.filter((p) => !p.fixed)]]) {
     const b = $(id);
     b.hidden = list.length === 0;
-    b.textContent = list.length && list.every((p) => selected.has(p.slug)) ? 'Зняти всі' : 'Вибрати всі';
+    b.textContent = list.length && list.every((p) => selected.has(p.slug)) ? 'Скинути' : 'Вибрати всі';
   }
 }
 

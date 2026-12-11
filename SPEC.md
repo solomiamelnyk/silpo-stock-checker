@@ -27,7 +27,7 @@ Names and images are always loaded from Silpo (never hard-coded) and cached.
 2. **Місто (city)** — all Ukrainian cities that have Silpo pickup stores, sorted alphabetically, with the store count. **Львів is preselected.** Loaded from Silpo's store list, not hard-coded.
 3. **⭐ Улюблені (favourites)** — the two original products. They cannot be removed. Each is a compact row: photo (44 px), name on one line cut with `…` (full name on hover), barcode in mono type, and a check box.
 4. **Інші товари (other products)** — products added by link. Each is a card with a photo (64 px; 56 px on phone), the full name, and a ✕ to remove it. Without products a hint is shown: "Додайте товар за посиланням з silpo.ua або із застосунку Сільпо".
-5. Each section has a link "Вибрати всі" / "Зняти всі" (the label toggles; hidden for an empty section).
+5. Each section has a link "Вибрати всі" / "Скинути" (the label toggles; hidden for an empty section).
 6. **Додати товар за посиланням** (dashed button) opens a field with an "Додати" button — see "Add a product by link".
 7. **Шукати** — orange search button. Always enabled; shows "Шукаю…" while working.
 
