@@ -22,7 +22,7 @@ Product name and image must be loaded from Silpo (not hard-coded), then cached l
    - **Defaults on first open:** both favourites selected, other products not selected (an added product is selected when it is added).
    - **Remembered in the browser (localStorage):** the added products and which products are selected. Changing the selection never clears or starts a search by itself.
    - **Add product by link:** "+ Додати товар" opens a field ("Вставте посилання на товар з silpo.ua") with an "Додати" button.
-     - The server looks the product up from the link (`GET /api/product-from-url?url=...`); a new card (image + name) appears in "Інші товари", selected, and the field closes.
+     - The page looks the product up from the link (it takes the slug from the URL and asks Silpo for the product); a new card (image + name) appears in "Інші товари", selected, and the field closes.
      - Accepted links: with or without `https://`, `www`, query string or trailing slash. Errors are shown under the field:
        "Це не посилання на товар Сільпо", "Не вдалося знайти товар", "Цей товар вже додано", and a message when the limit of **6 products in total** is hit.
      - Added cards behave like favourites (select/unselect, own column pair in the results).
@@ -40,19 +40,25 @@ Product name and image must be loaded from Silpo (not hard-coded), then cached l
    - A short summary line above the table, e.g. "12 stores in Lviv, product 1 available in 7"
 
 ## Architecture
-- `server.js` — small Node.js server (no framework, or Express only if needed). It:
-  - serves `public/index.html`
-  - exposes `GET /api/products`, `GET /api/product-from-url?url=...`, `GET /api/cities`, `GET /api/availability?city=...&products=<slug>,<slug>,...` (up to 6 product slugs)
-  - calls Silpo endpoints directly from the browser (Silpo sends permissive CORS headers), with in-memory caching
-    (store list: 24 h, product info: 24 h, availability: 5 min)
-- `public/index.html` — one file with HTML, CSS and vanilla JS (no build step).
+A single static page with no backend: nothing to install, no Node.js. It can be opened as a local file or hosted on any static host.
+- `public/index.html` — one file with HTML, CSS and vanilla JS (no build step, no dependencies). It does everything:
+  - calls Silpo's public API directly from the browser (Silpo answers with permissive CORS headers, so no proxy is needed; see `API_NOTES.md`)
+  - loads the store list (`/branches/`) and keeps only pickup stores (`hasPickup === true`)
+  - resolves the two favourite products by barcode, and added products from their link's slug (`/branches/<id>/products/<slug>`)
+  - checks availability with one request per store per product (`/branches/<store>/products?search=<slug>`), at most 5 requests in flight at a time
+    (the 6-product limit keeps this to at most 6 requests per store), streaming progress to the UI
+  - caches in memory only, reset on page reload: store list 24 h, product info 24 h, availability 5 min
+  - remembers the added products and the selection in `localStorage`
 - `API_NOTES.md` — the Silpo endpoints that were discovered and how they are called.
-- `start.bat` (Windows) and `start.command` (macOS) — double-click to start the server and open the browser.
+- `start.bat` (Windows) and `start.command` (macOS) — double-click to open `public/index.html` in the default browser.
+- `.github/workflows/pages.yml` — optional GitHub Pages deployment of the `public` folder (Pages is not enabled yet, so the workflow currently fails; it is left in place on purpose).
 
 ## Non-goals
 - No login, no cart, no ordering.
-- No data stored beyond the in-memory cache.
+- No backend and no stored data other than the in-memory cache and the browser's `localStorage` (added products and selection).
 
 ## Error handling
 - If Silpo is unreachable or an endpoint changes, show a clear message in the page instead of an empty table.
-- Log the failing Silpo request in the server console.
+- If one store (or one request) fails, mark it "—" and carry on; the summary says how many requests failed.
+- Log the failing Silpo request in the browser console.
+- Known dependency: the page relies on Silpo continuing to send CORS headers for the page's origin (including `null` for a local file).
