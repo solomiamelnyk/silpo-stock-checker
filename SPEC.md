@@ -41,6 +41,8 @@ Product name and image must be loaded from Silpo (not hard-coded), then cached l
 
 5. **Christmas mood:** a gentle falling-snow animation drawn on a canvas on top of the whole page. It is purely decorative: clicks pass through it, it pauses while the tab is hidden, and it is switched off for users who have "reduce motion" enabled in their system settings.
 
+6. **Name and icon:** the browser tab / home-screen name is "Silpo Checker", with an orange "C + magnifier" icon (`public/favicon-32.png`, `icon-192.png`, `apple-touch-icon.png`).
+
 ## Architecture
 A single static page with no backend: nothing to install, no Node.js. It can be opened as a local file or hosted on any static host.
 - `public/index.html` — one file with HTML, CSS and vanilla JS (no build step, no dependencies). It does everything:
