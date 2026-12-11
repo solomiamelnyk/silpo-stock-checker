@@ -118,3 +118,12 @@ host must be exactly `silpo.ua` or `www.silpo.ua` (so `silpo.ua.evil.com` is rej
 
 Not found in Silpo's search: barcodes 4820224140216 and 4820224140421 (also not on silpo.ua search).
 Some products have a broken image on Silpo's side (503 at every size, e.g. `moiva-kholodnogo-kopchennia-34835`), so that card has no picture.
+
+## Links from the Silpo app (link.silpo.ua)
+The app's "share" button gives `https://link.silpo.ua/<code>`, e.g. `https://link.silpo.ua/90fb86dc0681`. The page behind it has no redirect and no CORS headers; its script resolves the code with:
+
+- `GET https://sf-mobile-api.silpo.ua/v1/deep-links/<code>` → `{"target": "https://link.silpo.ua?apn=…&fallback=https%3A%2F%2Fsilpo.ua%2Fproduct%2F<uuid>&productId=<uuid>&scheme=silpoua"}`
+- Unknown code → HTTP 404 `{"code":404,…}`. No auth. CORS reflects the request `Origin` (checked for `https://solomiamelnyk.github.io`, `null`, `http://localhost:8080`).
+- `productId` is the product UUID. `GET /branches/<id>/products/<uuid>` (product detail) accepts the UUID in place of a slug and returns the real `slug`, so the rest of the flow is unchanged.
+- Non-product links (category, promo…) have no `productId`; they are rejected with the "not a product link" message.
+

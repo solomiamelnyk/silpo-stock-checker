@@ -43,6 +43,8 @@ Product name and image must be loaded from Silpo (not hard-coded), then cached l
 
 6. **Name and icon:** the browser tab / home-screen name is "Silpo Checker", with an orange "C + magnifier" icon (`public/favicon-32.png`, `icon-192.png`, `apple-touch-icon.png`).
 
+7. **Links from the Silpo app:** the add-product field also accepts share links from the Silpo app (`https://link.silpo.ua/<code>`, with or without `https://`). The page resolves the code through Silpo's deep-link API (see `API_NOTES.md`), gets the product id, and from there it is the same as a silpo.ua link (same checks, same messages, and the same product added from either link is recognised as a duplicate).
+
 ## Architecture
 A single static page with no backend: nothing to install, no Node.js. It can be opened as a local file or hosted on any static host.
 - `public/index.html` — one file with HTML, CSS and vanilla JS (no build step, no dependencies). It does everything:

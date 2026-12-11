@@ -87,8 +87,8 @@
   <div id="add">
     <button id="add-toggle" type="button" class="ghost">+ Додати товар</button>
     <form id="add-box" hidden>
-      <label for="add-url">Вставте посилання на товар з silpo.ua</label>
-      <input id="add-url" type="text" inputmode="url" autocomplete="off" placeholder="https://silpo.ua/product/…">
+      <label for="add-url">Вставте посилання на товар з silpo.ua або із застосунку Сільпо</label>
+      <input id="add-url" type="text" inputmode="url" autocomplete="off" placeholder="https://silpo.ua/product/… або https://link.silpo.ua/…">
       <button id="add-go" type="submit">Додати</button>
     </form>
     <div id="add-msg" role="alert"></div>
@@ -276,6 +276,34 @@ function slugFromUrl(raw) {
   return SLUG_RE.test(slug) ? slug : null;
 }
 
+// Share links from the Silpo app: https://link.silpo.ua/<code>. The code is resolved by Silpo's own
+// deep-link API (the same call link.silpo.ua makes); the answer carries the product id (a UUID),
+// which the product endpoint accepts in place of a slug.
+const APP_LINK_API = 'https://sf-mobile-api.silpo.ua/v1/deep-links/';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function appLinkCode(raw) {
+  let u;
+  try { u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw.trim()) ? raw.trim() : 'https://' + raw.trim()); } catch { return null; }
+  if (!['http:', 'https:'].includes(u.protocol) || u.hostname.toLowerCase() !== 'link.silpo.ua') return null;
+  const m = u.pathname.match(/^\/([A-Za-z0-9_-]{4,64})\/?$/);
+  return m ? m[1] : null;
+}
+async function productIdFromAppLink(code) {
+  let res;
+  try { res = await fetch(APP_LINK_API + encodeURIComponent(code), { signal: AbortSignal.timeout(15000) }); }
+  catch (e) { console.error(`[silpo] FAILED app link ${code}: ${e.message}`); throw new Error('Не вдалося відкрити посилання. Спробуйте ще раз'); }
+  if (res.status === 404) throw new Error('Не вдалося знайти товар');
+  if (!res.ok) { console.error(`[silpo] FAILED app link ${code}: HTTP ${res.status}`); throw new Error('Не вдалося відкрити посилання. Спробуйте ще раз'); }
+  let target;
+  try { target = new URL((await res.json()).target); } catch { throw new Error('Це не посилання на товар Сільпо'); }
+  let id = target.searchParams.get('productId');
+  if (!id) {   // fall back to the web address Silpo gives for the same link
+    try { id = new URL(target.searchParams.get('fallback')).pathname.match(/^\/product\/([^/]+)\/?$/)?.[1]; } catch {}
+  }
+  if (!id || !(UUID_RE.test(id) || SLUG_RE.test(id))) throw new Error('Це не посилання на товар Сільпо');   // e.g. a category, promo or order link
+  return id;
+}
+
 // returns {stock, price} (stock 0 = not listed or out of stock); throws on failure
 function getStock(storeId, product) {
   return cached(`stock:${storeId}:${product.id}`, TTL.stock, async () => {
@@ -386,7 +414,8 @@ addBox.addEventListener('submit', async (e) => {
   if (!link) { addMsg.textContent = 'Це не посилання на товар Сільпо'; return; }
   go.disabled = true; go.textContent = 'Шукаю…'; addMsg.textContent = '';
   try {
-    const slug = slugFromUrl(link);
+    const code = appLinkCode(link);
+    const slug = code ? await productIdFromAppLink(code) : slugFromUrl(link);   // a product id or a slug; the lookup below accepts both
     if (!slug) throw new Error('Це не посилання на товар Сільпо');
     let d;
     try { d = await getProductBySlug(slug); } catch { throw new Error('Не вдалося знайти товар'); }
