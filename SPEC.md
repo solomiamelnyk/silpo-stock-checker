@@ -1,70 +1,80 @@
 # Silpo Stock Checker — Specification
 
 ## Goal
-A small local web app that shows, for a chosen city in Ukraine, which Silpo stores have one or two specific products in stock.
+A small web page that shows, for a chosen city in Ukraine, which Silpo stores have specific products in stock (quantity and price, for pickup).
 
-## Products (identified by barcode / EAN-13)
+## Products
+Two favourite products, identified by barcode (EAN-13), plus up to four more that the user adds by link (6 in total).
+
 | # | Barcode        |
 |---|----------------|
 | 1 | 4820251790170  |
 | 2 | 4820251790316  |
 
-Product name and image must be loaded from Silpo (not hard-coded), then cached locally.
+Names and images are always loaded from Silpo (never hard-coded) and cached.
 
-## UI (single page, Ukrainian labels, clean and mobile-friendly)
-1. **Product area, two sections separated by a thin divider**
-   - **"⭐ Улюблені" (Favourites)** at the top: the two original products (barcodes above). They always stay here and cannot be removed.
-     Compact cards in one row: small image (48 px), name on one line cut with `…` (full name on hover), a checkbox.
-     Visually calmer than the other section. On very narrow screens (≤ 480 px) the two cards stack one per row so the names stay readable.
-   - **"Інші товари" (Other products)** below: products added by link, as normal-size cards, each with a small ✕ to remove it.
-     If there are none, a hint is shown: "Додайте товар за посиланням з silpo.ua". The "+ Додати товар" button is under the cards.
-   - Each section has a small link "Вибрати всі" / "Зняти всі" (select all / clear all; the label toggles). The link is hidden for an empty section.
-   - **Defaults on first open:** nothing selected, favourites included (an added product is selected when it is added). After that the last selection is remembered.
-   - **Remembered in the browser (localStorage):** the added products and which products are selected. Changing the selection never clears or starts a search by itself.
-   - **Add product by link:** "+ Додати товар" opens a field ("Вставте посилання на товар з silpo.ua") with an "Додати" button.
-     - The page looks the product up from the link (it takes the slug from the URL and asks Silpo for the product); a new card (image + name) appears in "Інші товари", selected, and the field closes.
-     - Accepted links: with or without `https://`, `www`, query string or trailing slash. Errors are shown under the field:
-       "Це не посилання на товар Сільпо", "Не вдалося знайти товар", "Цей товар вже додано", and a message when the limit of **6 products in total** is hit.
-     - Added cards behave like favourites (select/unselect, own column pair in the results).
-     - If a search result is on screen, adding or removing a product re-runs the search so the table matches the cards.
-2. **City dropdown** — all Ukrainian cities that have Silpo stores, sorted alphabetically.
-   **Lviv (Львів) is preselected.** The list is loaded from Silpo's store list, not hard-coded.
-3. **Search button** ("Шукати"). Always enabled. Shows a loading state and progress while working. If no product is selected, clicking it clears the results and shows a hint ("Оберіть хоча б один товар…"). Changing products or city never clears or starts anything by itself.
-4. **Results table** (one table; scrolls horizontally inside its own area on narrow screens)
-   - Column 1: store address
-   - Then, per selected product, two columns under a header with the product name: **Кількість** and **Ціна**.
-     Favourite columns come first and are marked with ⭐ in the header, then the other products (in the order they were added).
-     Long names in the header are cut with `…`; the full name shows on hover.
-   - Quantity cell: ✅ with number of bottles / ❌ not available (price cell empty) / "—" unknown (both cells "—")
-   - Sorting: stores where a favourite is in stock first, then stores where any selected product is in stock, then the rest (each group by address)
-   - A short summary line above the table, e.g. "12 stores in Lviv, product 1 available in 7"
+## Look
+- Fonts IBM Plex Sans (text) and IBM Plex Mono (numbers, barcodes), loaded from Google Fonts. Accent `#FF6B00`, warm light background `#F6F4F1`.
+- Colours, sizes, spacing and radii come from the design references `design/design-desktop.html` and `design/design-mobile.html`.
+- All UI text is Ukrainian. The page name (tab title, home-screen name, brand) is **Silpo Checker**, with an orange "C + magnifier" icon (`public/favicon-32.png`, `icon-192.png`, `apple-touch-icon.png`).
+- **Christmas mood:** a gentle falling-snow animation on a canvas on top of the whole page. Decorative only: clicks pass through, it pauses while the tab is hidden, and it is off when the system has "reduce motion" enabled.
 
-5. **Christmas mood:** a gentle falling-snow animation drawn on a canvas on top of the whole page. It is purely decorative: clicks pass through it, it pauses while the tab is hidden, and it is switched off for users who have "reduce motion" enabled in their system settings.
+## Layout
+- **From 640 px wide (desktop / tablet):** a white filter panel on the left (300–360 px) and the results on the right. Between 640 and 940 px the panel sits above the results at full width.
+- **Below 640 px (phone):** the brand, then the filters in a card, then the results. The results table is replaced by one card per store (see "Results").
 
-6. **Name and icon:** the browser tab / home-screen name is "Silpo Checker", with an orange "C + magnifier" icon (`public/favicon-32.png`, `icon-192.png`, `apple-touch-icon.png`).
+## Filter panel
+1. **Brand** — logo + "Silpo Checker".
+2. **Місто (city)** — all Ukrainian cities that have Silpo pickup stores, sorted alphabetically, with the store count. **Львів is preselected.** Loaded from Silpo's store list, not hard-coded.
+3. **⭐ Улюблені (favourites)** — the two original products. They cannot be removed. Each is a compact row: photo (44 px), name on one line cut with `…` (full name on hover), barcode in mono type, and a check box.
+4. **Інші товари (other products)** — products added by link. Each is a card with a photo (64 px; 56 px on phone), the full name, and a ✕ to remove it. Without products a hint is shown: "Додайте товар за посиланням з silpo.ua або із застосунку Сільпо".
+5. Each section has a link "Вибрати всі" / "Зняти всі" (the label toggles; hidden for an empty section).
+6. **Додати товар за посиланням** (dashed button) opens a field with an "Додати" button — see "Add a product by link".
+7. **Шукати** — orange search button. Always enabled; shows "Шукаю…" while working.
 
-7. **Links from the Silpo app:** the add-product field also accepts share links from the Silpo app (`https://link.silpo.ua/<code>`, with or without `https://`). The page resolves the code through Silpo's deep-link API (see `API_NOTES.md`), gets the product id, and from there it is the same as a silpo.ua link (same checks, same messages, and the same product added from either link is recognised as a duplicate).
+### Selection
+- **First open:** nothing is selected (favourites included). An added product is selected when it is added.
+- The added products and the current selection are remembered in the browser (`localStorage`). Changing the selection or the city never starts or clears a search by itself.
+- Clicking Шукати with nothing selected clears the results and shows "Оберіть хоча б один товар, щоб побачити наявність."
+- If a result is on screen, adding or removing a product re-runs the search so the results match the cards.
 
-8. **Look (redesign):** fonts IBM Plex Sans / IBM Plex Mono (Google Fonts), accent `#FF6B00`, warm light background, colours, sizes and radii taken from `design/design-desktop.html` and `design/design-mobile.html`.
-   - **From 640px wide:** filters in a white panel on the left (brand, city, ⭐ favourites with barcode and check box, other products with photo and ✕, "Додати товар за посиланням", Шукати) and the results on the right: title "N магазинів у місті X", subtitle, one chip per product ("… є у N"), and the table.
-   - **Below 640px:** filters on top in a card; the table is replaced by one card per store (address, badge "N з M", one row per selected product with quantity and price). Stores with none of the selected products in stock are hidden behind a "Показати ще N магазинів" button. After a search the page scrolls to the results.
-   - Same features as before: favourites, add by link, ✕, saved selection, progress while searching, snow.
+### Add a product by link
+- Accepted: `https://silpo.ua/product/<slug>` (with or without `https://`, `www`, query string, hash or trailing slash), and share links from the Silpo app, `https://link.silpo.ua/<code>`. The host must be exactly `silpo.ua`, `www.silpo.ua` or `link.silpo.ua`.
+- silpo.ua links: the page takes the slug from the URL and asks Silpo for the product. App links: the code is resolved through Silpo's deep-link API to a product id (see `API_NOTES.md`), which is then looked up the same way. The same product added through either kind of link is recognised as a duplicate.
+- On success a new card appears in "Інші товари", selected, and the field closes.
+- Errors (shown under the field): "Це не посилання на товар Сільпо", "Не вдалося знайти товар", "Не вдалося відкрити посилання. Спробуйте ще раз" (app-link service unreachable), "Цей товар вже додано", and "Можна додати не більше 6 товарів разом".
 
-9. **Filter chips:** the chip under the results title ("Пиво … є у 10") is a toggle button. Click one or more chips to narrow the results to stores where **all** the chosen products are in stock; the title then reads "5 з 23 магазинів…", and "Скинути фільтри" clears it. The numbers on the chips always show the totals for the whole city. A new search resets the filters.
+## Results
+While searching, the results area shows a loader instead of progress text: an orange spinner (it turns more slowly for users with "reduce motion"). The Шукати button shows "Шукаю…".
+
+**Header**
+- Title: "N магазинів у місті X" (with correct Ukrainian plural). Subtitle: "Вибрано K товарів · кількість і ціна в кожному магазині · оновлено щойно" (the age of the oldest data used, e.g. "оновлено 3 хв тому"; on a phone the "Вибрано K товарів" part is dropped). If some requests failed, a note says how many ("позначено «—»").
+- **Filter chips:** one chip per selected product ("⭐ Назва є у N", ⭐ only for favourites; long names cut with `…`). A chip is a toggle: click one or more chips to narrow the results to stores where **all** the chosen products are in stock. The title then reads "5 з 23 магазинів…" and "Скинути фільтри" clears the filter. The number on a chip is always the total for the whole city. A new search resets the filters. If no store matches: "Немає магазинів, де є всі вибрані товари".
+
+**Order of stores (table and cards):** stores where a favourite is in stock first, then stores where any selected product is in stock, then the rest; each group by address.
+
+**Desktop — table** (scrolls horizontally inside its own area if there are many products)
+- Column "Адреса", then one column per selected product: favourites first (⭐ in the header), then other products in the order they were added. Product names in the header wrap to at most two lines (full name on hover).
+- Cell: ✅ quantity ("12 шт") with the price under it in mono type ("54,49 ₴"); "— Немає" when not available; "—" when the lookup failed.
+
+**Phone — store cards**
+- One card per store: address, a badge "N з M" (products in stock out of selected), and one row per selected product with quantity and price on the right, or "— Немає".
+- Stores with **none** of the selected products in stock are hidden behind a "Показати ще N магазинів" button; stores with stock are shown first.
+- After a search the page scrolls to the results.
 
 ## Architecture
 A single static page with no backend: nothing to install, no Node.js. It can be opened as a local file or hosted on any static host.
 - `public/index.html` — one file with HTML, CSS and vanilla JS (no build step, no dependencies). It does everything:
   - calls Silpo's public API directly from the browser (Silpo answers with permissive CORS headers, so no proxy is needed; see `API_NOTES.md`)
   - loads the store list (`/branches/`) and keeps only pickup stores (`hasPickup === true`)
-  - resolves the two favourite products by barcode, and added products from their link's slug (`/branches/<id>/products/<slug>`)
-  - checks availability with one request per store per product (`/branches/<store>/products?search=<slug>`), at most 5 requests in flight at a time
-    (the 6-product limit keeps this to at most 6 requests per store), streaming progress to the UI
+  - resolves the two favourites by barcode, and added products by slug or product id
+  - checks availability with one request per store per product (`/branches/<store>/products?search=<slug>`), at most 5 requests in flight at a time, retrying a failed request once
   - caches in memory only, reset on page reload: store list 24 h, product info 24 h, availability 5 min
   - remembers the added products and the selection in `localStorage`
 - `API_NOTES.md` — the Silpo endpoints that were discovered and how they are called.
+- `design/` — the design references (`design-desktop.html`, `design-mobile.html`) that the look is based on. Not used at run time.
 - `start.bat` (Windows) and `start.command` (macOS) — double-click to open `public/index.html` in the default browser.
-- `.github/workflows/pages.yml` — optional GitHub Pages deployment of the `public` folder (Pages is not enabled yet, so the workflow currently fails; it is left in place on purpose).
+- `.github/workflows/pages.yml` — publishes the `public` folder to GitHub Pages on every push to `main`. Pages is enabled in "GitHub Actions" mode; the site is public at https://solomiamelnyk.github.io/silpo-stock-checker/ even though the repository is private. Browsers keep the page for up to 10 minutes after a deploy, so use a hard refresh (Cmd+Shift+R).
 
 ## Non-goals
 - No login, no cart, no ordering.
@@ -72,6 +82,6 @@ A single static page with no backend: nothing to install, no Node.js. It can be 
 
 ## Error handling
 - If Silpo is unreachable or an endpoint changes, show a clear message in the page instead of an empty table.
-- If one store (or one request) fails, mark it "—" and carry on; the summary says how many requests failed.
+- If one store (or one request) fails, mark it "—" and carry on; the subtitle says how many requests failed.
 - Log the failing Silpo request in the browser console.
-- Known dependency: the page relies on Silpo continuing to send CORS headers for the page's origin (including `null` for a local file).
+- Known dependencies: the page relies on Silpo continuing to send CORS headers for the page's origin (including `null` for a local file), on the store list still having `hasPickup`, and on the app-link service (`sf-mobile-api.silpo.ua`) keeping its current format.

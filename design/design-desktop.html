@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Наявність у магазинах — варіант B</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F4F1}
+a{color:#C2410C}a:hover{color:#9A3412}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+</style>
+</helmet>
+<div style="box-sizing: border-box; width: 100%; min-height: 900px; background: #F6F4F1; color: #1F1C18; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 15px; padding: 32px 24px 48px">
+<div style="max-width: 1232px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<aside style="flex: 1 1 300px; max-width: 360px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #E6E2DC; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 22px">
+
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="width: 40px; height: 40px; border-radius: 12px; background: {{accent}}; color: #1A1405; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18l-1.6 11.2a2 2 0 0 1-2 1.8H6.6a2 2 0 0 1-2-1.8L3 7z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/></svg>
+</div>
+<span style="font-weight: 700; font-size: 17px">Наявність товарів</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="city-b" style="font-size: 13px; font-weight: 600; color: #6B655E; text-transform: uppercase; letter-spacing: 0.06em">Місто</label>
+<select id="city-b" style="height: 48px; border: 1px solid #D6D1C9; border-radius: 12px; padding: 0 14px; font: inherit; font-size: 16px; background: #F6F4F1; color: #1F1C18">
+<option>Львів</option>
+<option>Вінниця</option>
+<option>Дніпро</option>
+<option>Київ</option>
+<option>Одеса</option>
+</select>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h2 style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #6B655E; text-transform: uppercase; letter-spacing: 0.06em"><span style="color: {{accent}}; display: flex"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3l-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></span>Улюблені</h2>
+<button type="button" style="border: none; background: none; color: #C2410C; font: inherit; font-size: 13px; font-weight: 600; padding: 12px 0; cursor: pointer">Зняти всі</button>
+</div>
+<button type="button" aria-pressed="true" style="display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border: 1px solid {{accent}}; border-radius: 12px; background: #FFF3E8; font: inherit; color: inherit; text-align: left; cursor: pointer">
+<div data-picture-slot="contain" style="width: 44px; height: 44px; border-radius: 8px; background: #E6E2DC; flex-shrink: 0; font-size: 10px; color: #6B655E; display: flex; align-items: center; justify-content: center">Фото</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1">
+<span style="font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Назва пива 1]</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #6B655E">4820251790170</span>
+</div>
+<span style="width: 20px; height: 20px; border-radius: 6px; background: {{accent}}; color: #1A1405; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+</button>
+<button type="button" aria-pressed="true" style="display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border: 1px solid {{accent}}; border-radius: 12px; background: #FFF3E8; font: inherit; color: inherit; text-align: left; cursor: pointer">
+<div data-picture-slot="contain" style="width: 44px; height: 44px; border-radius: 8px; background: #E6E2DC; flex-shrink: 0; font-size: 10px; color: #6B655E; display: flex; align-items: center; justify-content: center">Фото</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1">
+<span style="font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Назва пива 2]</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #6B655E">4820251790316</span>
+</div>
+<span style="width: 20px; height: 20px; border-radius: 6px; background: {{accent}}; color: #1A1405; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+</button>
+</div>
+
+<hr style="border: none; border-top: 1px solid #E6E2DC; margin: 0">
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #6B655E; text-transform: uppercase; letter-spacing: 0.06em">Інші товари</h2>
+<button type="button" style="border: none; background: none; color: #C2410C; font: inherit; font-size: 13px; font-weight: 600; padding: 12px 0; cursor: pointer">Вибрати всі</button>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 4px 10px 10px; border: 1px solid {{accent}}; border-radius: 12px; background: #FFF3E8">
+<div data-picture-slot="contain" style="width: 64px; height: 64px; border-radius: 10px; background: #E6E2DC; flex-shrink: 0; font-size: 11px; color: #6B655E; display: flex; align-items: center; justify-content: center">Фото</div>
+<span style="flex: 1; min-width: 0; font-weight: 600; font-size: 14px; line-height: 1.35">[Товар, доданий за посиланням]</span>
+<button type="button" aria-label="Видалити товар" style="width: 44px; height: 44px; border: none; background: none; color: #6B655E; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+</div>
+<button type="button" style="height: 48px; border: 1px dashed #C9C3BA; border-radius: 12px; background: none; color: #1F1C18; font: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+Додати товар за посиланням
+</button>
+</div>
+
+<button type="button" style="height: 52px; border: none; border-radius: 12px; background: {{accent}}; color: #1A1405; font: inherit; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+Шукати
+</button>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 4px">
+<h1 style="margin: 0; font-size: 30px; font-weight: 700; line-height: 1.2">32 магазини у Львові</h1>
+<p style="margin: 0; color: #6B655E">Вибрано 3 товари · кількість і ціна в кожному магазині · оновлено щойно</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: #FFFFFF; border: 1px solid #E6E2DC; font-size: 14px"><span style="color: {{accent}}; display: flex"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3l-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></span>Пиво 1 є у <strong style="font-family: 'IBM Plex Mono', monospace">14</strong></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: #FFFFFF; border: 1px solid #E6E2DC; font-size: 14px"><span style="color: {{accent}}; display: flex"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3l-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></span>Пиво 2 є у <strong style="font-family: 'IBM Plex Mono', monospace">7</strong></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: #FFFFFF; border: 1px solid #E6E2DC; font-size: 14px">Доданий товар є у <strong style="font-family: 'IBM Plex Mono', monospace">[N]</strong></div>
+</div>
+<div style="overflow-x: auto; border: 1px solid #E6E2DC; border-radius: 16px; background: #FFFFFF">
+<table class="t" style="width: 100%; min-width: 620px; font-size: 15px">
+<thead>
+<tr>
+<th scope="col" style="width: 40%; text-align: left; padding: 14px 18px; background: #FAF8F5; border-bottom: 1px solid #E6E2DC; font-size: 12px; font-weight: 600; color: #6B655E; text-transform: uppercase; letter-spacing: 0.06em">Адреса</th>
+<th scope="col" style="width: 20%; text-align: left; padding: 14px 14px; background: #FAF8F5; border-bottom: 1px solid #E6E2DC; font-size: 13px; font-weight: 600; color: #1F1C18"><div style="display: flex; align-items: center; gap: 6px"><span style="color: #C2410C; display: flex"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3l-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Пиво 1]</span></div></th>
+<th scope="col" style="width: 20%; text-align: left; padding: 14px 14px; background: #FAF8F5; border-bottom: 1px solid #E6E2DC; font-size: 13px; font-weight: 600; color: #1F1C18"><div style="display: flex; align-items: center; gap: 6px"><span style="color: #C2410C; display: flex"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3l-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Пиво 2]</span></div></th>
+<th scope="col" style="width: 20%; text-align: left; padding: 14px 14px; background: #FAF8F5; border-bottom: 1px solid #E6E2DC; font-size: 13px; font-weight: 600; color: #1F1C18"><div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Доданий товар]</div></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row" style="text-align: left; padding: 14px 18px; border-bottom: 1px solid #EFECE7; font-weight: 500"><div>[Адреса магазину 1]</div></th>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #15803D; font-weight: 600; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span style="font-family: 'IBM Plex Mono', monospace">12 шт</span></div><div style="margin-top: 4px; padding-left: 21px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F1C18">54,90 ₴</div></td>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #15803D; font-weight: 600; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span style="font-family: 'IBM Plex Mono', monospace">6 шт</span></div><div style="margin-top: 4px; padding-left: 21px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F1C18">62,50 ₴</div></td>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #15803D; font-weight: 600; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span style="font-family: 'IBM Plex Mono', monospace">3 шт</span></div><div style="margin-top: 4px; padding-left: 21px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F1C18">89,00 ₴</div></td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; padding: 14px 18px; border-bottom: 1px solid #EFECE7; font-weight: 500"><div>[Адреса магазину 2]</div></th>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #15803D; font-weight: 600; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span style="font-family: 'IBM Plex Mono', monospace">8 шт</span></div><div style="margin-top: 4px; padding-left: 21px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F1C18">54,90 ₴</div></td>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #15803D; font-weight: 600; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span style="font-family: 'IBM Plex Mono', monospace">2 шт</span></div><div style="margin-top: 4px; padding-left: 21px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F1C18">62,50 ₴</div></td>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #6B655E; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>Немає</div></td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; padding: 14px 18px; border-bottom: 1px solid #EFECE7; font-weight: 500"><div>[Адреса магазину 3]</div></th>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #15803D; font-weight: 600; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span style="font-family: 'IBM Plex Mono', monospace">4 шт</span></div><div style="margin-top: 4px; padding-left: 21px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F1C18">52,90 ₴</div></td>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #6B655E; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>Немає</div></td>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #15803D; font-weight: 600; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span style="font-family: 'IBM Plex Mono', monospace">9 шт</span></div><div style="margin-top: 4px; padding-left: 21px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F1C18">89,00 ₴</div></td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; padding: 14px 18px; border-bottom: 1px solid #EFECE7; font-weight: 500"><div>[Адреса магазину 4]</div></th>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #6B655E; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>Немає</div></td>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #15803D; font-weight: 600; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span style="font-family: 'IBM Plex Mono', monospace">5 шт</span></div><div style="margin-top: 4px; padding-left: 21px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F1C18">59,90 ₴</div></td>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #6B655E; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>Немає</div></td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; padding: 14px 18px; border-bottom: 1px solid #EFECE7; font-weight: 500"><div>[Адреса магазину 5]</div></th>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #15803D; font-weight: 600; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span style="font-family: 'IBM Plex Mono', monospace">1 шт</span></div><div style="margin-top: 4px; padding-left: 21px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #1F1C18">54,90 ₴</div></td>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #6B655E; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>Немає</div></td>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #6B655E; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>Немає</div></td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; padding: 14px 18px; border-bottom: 1px solid #EFECE7; font-weight: 500"><div>[Адреса магазину 6]</div></th>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #6B655E; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>Немає</div></td>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #6B655E; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>Немає</div></td>
+<td style="padding: 14px; border-bottom: 1px solid #EFECE7"><div style="display: inline-flex; align-items: center; gap: 6px; color: #6B655E; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>Немає</div></td>
+</tr>
+</tbody>
+</table>
+</div>
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#FF6B00","options":["#FF6B00","#F59E0B","#22C55E","#60A5FA"]},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#FF6B00' };
+}
+}
+</script>
+</body>
+</html>

@@ -1,18 +1,37 @@
-# Silpo stock checker
+# Silpo Checker
 
-A local web page that shows which Silpo stores in a chosen city have two specific beers (Mova Non-alcohol, Mova Dark Non-alcohol) in stock for pickup.
+A web page that shows which Silpo stores in a chosen city have your products in stock for pickup (quantity and price). It starts with two favourites (Mova Non-alcohol, Mova Dark Non-alcohol) and you can add more by link.
+
+Live: https://solomiamelnyk.github.io/silpo-stock-checker/
 
 ## Run
 No server, no Node, nothing to install: it is a single static page that calls Silpo's public API straight from the browser.
 
 - macOS: double-click `start.command`. Windows: double-click `start.bat`. Any OS: open `public/index.html` in a browser.
+- Or serve it locally (closest to the live site): `cd public && python3 -m http.server 8080`, then open http://localhost:8080.
+
+## Use
+1. Pick a city (Львів is preselected) and tick the products you want. Nothing is ticked on the first visit.
+2. Click **Шукати**. A spinner is shown while the stores are being checked.
+3. Read the result: a table on a computer, or one card per store on a phone (stores without any of your products are behind "Показати ще N магазинів").
+4. Click the chips under the title ("… є у 10") to show only stores that have the chosen product(s) in stock. Several chips mean "all of them". "Скинути фільтри" clears it.
+5. Add more products with **Додати товар за посиланням**: paste a silpo.ua product link or a share link from the Silpo app (`https://link.silpo.ua/…`). Up to 6 products in total; ✕ removes an added product.
+
+Your added products and your selection are remembered in the browser (localStorage).
 
 ## How it works
-- `public/index.html` holds all the logic and calls Silpo's public API (see `API_NOTES.md`). Silpo answers with permissive CORS headers, so no proxy is needed.
-- The two original beers live in "⭐ Улюблені" (not selected on first open, can't be removed). Everything you add goes to "Інші товари".
-- Added products and your selection are kept in the browser (localStorage).
-- Extra products: use "+ Додати товар" and paste a silpo.ua product link (max 6 products in total). They are remembered in the browser (localStorage).
-- Silpo has no bulk stock endpoint, so a search makes one request per store per product. At most 5 requests run at once.
+- `public/index.html` holds all the logic and styles and calls Silpo's public API (see `API_NOTES.md`). Silpo answers with permissive CORS headers, so no proxy is needed.
+- The two favourites live in "⭐ Улюблені" and can't be removed. Everything you add goes to "Інші товари".
+- Silpo has no bulk stock endpoint, so a search makes one request per store per product. At most 5 requests run at once; a failed request is retried once and shown as "—" if it still fails.
 - Only stores with pickup enabled (`hasPickup`) are listed, because Silpo has duplicate records per address.
-- Caches (memory only, reset on page reload): stores 24 h, products 24 h, availability 5 min. Failed stores show "—".
+- Caches (memory only, reset on page reload): stores 24 h, products 24 h, availability 5 min.
 - Errors from Silpo are logged in the browser console.
+- The look follows the references in `design/` (IBM Plex fonts from Google Fonts, accent `#FF6B00`). A gentle snow animation runs on top of the page; it is off when your system has "reduce motion" enabled.
+
+## Publishing
+Every push to `main` publishes the `public` folder to GitHub Pages (`.github/workflows/pages.yml`). The site is public even though the repository is private. After a deploy, browsers may keep the old page for up to 10 minutes: use a hard refresh (Cmd+Shift+R).
+
+## Files
+- `SPEC.md` — what the page does and how it should look.
+- `API_NOTES.md` — the Silpo endpoints used (store list, product search, per-store stock, product by link, app links).
+- `design/` — design references for the look.

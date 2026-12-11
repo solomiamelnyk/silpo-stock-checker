@@ -103,7 +103,7 @@ GET https://sf-ecom-api.silpo.ua/v1/uk/branches/00000000-0000-0000-0000-00000000
 The response is the full product: `id`, `title`, `slug`, `icon`, `media[]`, `price`, `externalProductId`,
 `barcodes[]` (e.g. `["0250015283244","14820251790177","4820251790170"]`), `sectionSlug`, `brandTitle`, ...
 
-Used by the app for: `/api/product-from-url` (link -> slug -> `{id, slug, name, image}`).
+Used by the app when adding a product by link (link -> slug -> `{id, slug, name, image}`).
 
 **Do not use this detail endpoint for per-store stock.** With a real store id it silently falls back to another branch when the
 product is not listed there (`branchId` in the response differs from the one requested), and in 4 of 46 Lviv checks it reported stock
@@ -113,7 +113,7 @@ where the search call reported none. Use the search call instead.
 product id (a search term can match several products). Searching by slug returns exactly the same stock as searching by barcode
 (0 mismatches across all Lviv pickup stores x 2 products), so the app now identifies every product by slug.
 
-Link forms accepted by the server: with or without `https://`/`http://`, `www.`, a query string, `#hash` or a trailing slash, and the
+Link forms accepted by the page: with or without `https://`/`http://`, `www.`, a query string, `#hash` or a trailing slash, and the
 host must be exactly `silpo.ua` or `www.silpo.ua` (so `silpo.ua.evil.com` is rejected).
 
 Not found in Silpo's search: barcodes 4820224140216 and 4820224140421 (also not on silpo.ua search).

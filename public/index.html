@@ -114,8 +114,12 @@
   #status:empty { display:none; }
   #status .hint { color:var(--muted); }
   .err { background:#FDECEA; color:var(--bad); padding:12px 14px; border-radius:12px; font-size:14px; }
-  #bar { height:6px; background:var(--line); border-radius:3px; overflow:hidden; display:none; }
-  #bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .15s; }
+  /* loading spinner */
+  .loader { display:flex; align-items:center; justify-content:center; min-height:calc(100vh - 80px); }
+  .spinner { width:48px; height:48px; border-radius:50%; border:5px solid var(--line); border-top-color:var(--accent); animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration:2.4s; } }   /* slower, but still shows that it is working */
+  .empty.center { min-height:calc(100vh - 80px); display:flex; align-items:center; justify-content:center; font-size:16px; }
   .empty { background:#fff; border:1px dashed var(--dash); border-radius:16px; padding:28px 20px; color:var(--muted); text-align:center; }
 
   .tbl-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:16px; background:#fff; }
@@ -150,6 +154,8 @@
     .chip { gap:6px; padding:6px 12px; font-size:13px; }
     .chip .cn { max-width:200px; }
     .tbl-wrap, .dm-only { display:none; }
+    .empty.center { min-height:160px; }
+    .loader { min-height:140px; }
     .cards-m { display:flex; flex-direction:column; gap:14px; }
   }
   .sc { background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px 16px 6px; }
@@ -211,8 +217,7 @@
   <main id="main">
     <div id="head"></div>
     <div id="status"></div>
-    <div id="bar"><i></i></div>
-    <div id="out"><div class="empty">Оберіть місто й товари та натисніть «Шукати».</div></div>
+    <div id="out"><div class="empty center">Оберіть місто й товари та натисніть «Шукати».</div></div>
   </main>
 </div>
 <script>
@@ -532,13 +537,12 @@ let scrollToResults = false;
 $('#go').addEventListener('click', () => { scrollToResults = true; runSearch(); });
 
 async function runSearch() {
-  const bar = $('#bar'), fill = bar.firstElementChild;
   if (searching) { rerun = true; return; }
-  if (selected.size === 0) { searched = false; $('#head').innerHTML = ''; $('#out').innerHTML = ''; $('#status').innerHTML = '<span class="hint">Оберіть хоча б один товар, щоб побачити наявність.</span>'; return; }   // nothing selected: clear + hint
+  if (selected.size === 0) { searched = false; $('#head').innerHTML = ''; $('#status').innerHTML = ''; $('#out').innerHTML = '<div class="empty center">Оберіть хоча б один товар, щоб побачити наявність.</div>'; return; }   // nothing selected: clear + hint
   searching = true; filt.clear();
   setGo('Шукаю…', true);
-  $('#head').innerHTML = ''; $('#out').innerHTML = ''; $('#status').textContent = 'Починаю перевірку…';
-  bar.style.display = 'block'; fill.style.width = '0';
+  $('#head').innerHTML = ''; $('#status').innerHTML = '';
+  $('#out').innerHTML = `<div class="loader" role="status" aria-label="Перевіряю магазини…"><div class="spinner"></div></div>`;
   try {
     const city = $('#city').value;
     const wanted = products.filter((p) => selected.has(p.slug));
@@ -547,16 +551,11 @@ async function runSearch() {
     catch (e) { throw new Error('Сільпо недоступне: ' + e.message); }
     if (!stores.length) throw new Error('У цьому місті немає магазинів');
 
-    const total = stores.length * wanted.length;
-    let done = 0, failed = 0;
-    $('#status').textContent = `Перевірено 0 із ${total} запитів (${stores.length} магазинів)…`;
+    let failed = 0;
     const rows = stores.map((s) => ({ id: s.id, address: s.address, items: {} }));
     await Promise.all(rows.flatMap((row, i) => wanted.map(async (p) => {
       try { row.items[p.slug] = await getStock(stores[i].id, p); }
       catch { row.items[p.slug] = null; failed++; }
-      done++;
-      fill.style.width = (100 * done / total) + '%';
-      $('#status').textContent = `Перевірено ${done} із ${total} запитів (${stores.length} магазинів)…`;
     })));   // concurrency is bounded inside silpo()
     const final = { city, failed, products: wanted.map((p) => p.slug), rows };
     render(final);
@@ -564,10 +563,10 @@ async function runSearch() {
     if (scrollToResults && matchMedia('(max-width:639px)').matches) $('#head').scrollIntoView({ behavior: 'smooth', block: 'start' });   // on a phone the results sit below the filters
   } catch (e) {
     searched = false;
+    $('#out').innerHTML = '';
     showError('Помилка: ' + e.message);
   } finally {
     searching = false; scrollToResults = false;
-    bar.style.display = 'none';
     setGo('Шукати', false);
     if (rerun) { rerun = false; runSearch(); }
   }
