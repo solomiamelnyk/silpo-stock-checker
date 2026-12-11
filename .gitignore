@@ -1,0 +1,8 @@
+# screenshots and browser-automation artefacts
+*.png
+.playwright-mcp/
+# local tool configuration
+.claude/
+.mcp.json
+.DS_Store
+node_modules/

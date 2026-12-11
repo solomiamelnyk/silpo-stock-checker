@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Наявність у Сільпо</title>
+<style>
+  :root { --accent:#f26a1b; --ok:#1a8f3c; --bad:#c0392b; --bg:#f6f6f4; --line:#e3e3df; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:#222; }
+  main { max-width:880px; margin:0 auto; padding:20px 14px 48px; }
+  h1 { font-size:1.5rem; margin:0 0 16px; }
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .card { position:relative; background:#fff; border:2px solid var(--line); border-radius:12px; padding:12px; text-align:center; cursor:pointer; user-select:none; }
+  .card.on { border-color:var(--accent); box-shadow:0 0 0 3px rgba(242,106,27,.15); }
+  .card input { position:absolute; top:10px; left:10px; width:20px; height:20px; accent-color:var(--accent); }
+  .card img { display:block; margin:0 auto; width:100%; max-width:180px; aspect-ratio:1; object-fit:contain; }
+  .card .name { font-size:.9rem; margin-top:6px; }
+  .row { display:flex; gap:12px; margin:16px 0; flex-wrap:wrap; }
+  select, button { font:inherit; padding:11px 14px; border-radius:10px; border:1px solid #bbb; background:#fff; }
+  select { flex:1; min-width:180px; appearance:none; -webkit-appearance:none; padding-right:40px; cursor:pointer;
+    background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23555' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center; }
+  button { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; cursor:pointer; min-width:120px; }
+  button:disabled { opacity:.55; cursor:default; }
+  #status { margin:8px 0; min-height:1.4em; }
+  #bar { height:6px; background:var(--line); border-radius:3px; overflow:hidden; display:none; }
+  #bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .15s; }
+  .err { background:#fdecea; color:var(--bad); padding:10px 12px; border-radius:8px; }
+  .warn { color:#8a6d00; }
+  table { width:100%; border-collapse:collapse; background:#fff; border-radius:10px; overflow:hidden; margin-top:10px; }
+  th, td { padding:9px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { background:#fafaf8; font-size:.85rem; }
+  td.c { text-align:center; white-space:nowrap; }
+  .ok { color:var(--ok); font-weight:600; } .bad { color:var(--bad); } .unk { color:#888; }
+  th.pn { text-align:center; border-left:1px solid var(--line); }
+  th.sub { font-weight:500; color:#777; text-align:center; border-left:1px solid var(--line); }
+  td.c { border-left:1px solid var(--line); }
+  .em { margin-right:6px; font-weight:400; }
+  .hint { font-size:.8rem; color:#777; }
+  @media (max-width:520px) { th,td { padding:7px 6px; font-size:.9rem; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Наявність у магазинах Сільпо</h1>
+  <div class="cards" id="cards"><div class="hint">Завантаження товарів…</div></div>
+  <div class="row">
+    <select id="city" aria-label="Місто"></select>
+    <button id="go" disabled>Шукати</button>
+  </div>
+  <div id="status"></div>
+  <div id="bar"><i></i></div>
+  <div id="out"></div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let products = [];
+const selected = new Set();
+
+function showError(msg) { $('#status').innerHTML = `<div class="err">${esc(msg)}</div>`; }
+
+function renderCards() {
+  $('#cards').innerHTML = products.map((p) => `
+    <label class="card ${selected.has(p.barcode) ? 'on' : ''}" data-b="${p.barcode}">
+      <input type="checkbox" ${selected.has(p.barcode) ? 'checked' : ''}>
+      <img src="${esc(p.image)}" alt="" onerror="this.onerror=null;this.style.visibility='hidden'">
+      <div class="name">${esc(p.name)}</div>
+    </label>`).join('');
+  document.querySelectorAll('.card').forEach((c) => {
+    c.querySelector('input').addEventListener('change', (e) => {
+      const b = c.dataset.b;
+      if (e.target.checked) selected.add(b); else selected.delete(b);
+      c.classList.toggle('on', e.target.checked);
+    });
+  });
+  $('#go').disabled = false;
+}
+
+async function api(path) {
+  const r = await fetch(path);
+  if (!r.ok) {
+    let m = 'Помилка ' + r.status;
+    try { m = (await r.json()).error || m; } catch {}
+    throw new Error(m);
+  }
+  return r;
+}
+
+async function init() {
+  try {
+    const [pr, cr] = await Promise.all([api('/api/products'), api('/api/cities')]);
+    products = await pr.json();
+    renderCards();
+    const cities = await cr.json();
+    $('#city').innerHTML = cities.map((c) => `<option value="${esc(c.name)}" ${c.name === 'Львів' ? 'selected' : ''}>${esc(c.name)} (${c.stores})</option>`).join('');
+  } catch (e) {
+    $('#cards').innerHTML = '';
+    showError('Не вдалося завантажити дані з Сільпо: ' + e.message);
+  }
+}
+
+function cells(it) {
+  if (!it) return '<td class="c unk">—</td><td class="c unk">—</td>';
+  if (it.stock > 0) return `<td class="c ok"><span class="em">✅</span>${it.stock} шт</td><td class="c">${it.price != null ? it.price.toFixed(2) + ' ₴' : '—'}</td>`;
+  return '<td class="c bad">❌</td><td class="c"></td>';
+}
+
+function render(d) {
+  const cols = d.products.map((b) => products.find((p) => p.barcode === b));
+  const has = (r) => d.products.some((b) => r.items[b] && r.items[b].stock > 0);
+  const rows = d.rows.slice().sort((a, b) => has(b) - has(a) || a.address.localeCompare(b.address, 'uk'));
+  const parts = cols.map((p) => {
+    const n = d.rows.filter((r) => r.items[p.barcode] && r.items[p.barcode].stock > 0).length;
+    return `«${esc(p.name)}» є у ${n}`;
+  });
+  $('#status').innerHTML = `${d.rows.length} магазинів у місті ${esc(d.city)}: ${parts.join('; ')}.` +
+    (d.failed ? ` <span class="warn">Не вдалося перевірити запитів: ${d.failed} (позначено «—»).</span>` : '');
+  $('#out').innerHTML = `<table><thead><tr><th rowspan="2">Адреса</th>${cols.map((p) => `<th colspan="2" class="pn">${esc(p.name)}</th>`).join('')}</tr><tr>${cols.map(() => '<th class="sub">Кількість</th><th class="sub">Ціна</th>').join('')}</tr></thead><tbody>` +
+    rows.map((r) => `<tr><td>${esc(r.address)}</td>${d.products.map((b) => cells(r.items[b])).join('')}</tr>`).join('') +
+    '</tbody></table>';
+}
+
+$('#go').addEventListener('click', async () => {
+  const btn = $('#go'), bar = $('#bar'), fill = bar.firstElementChild;
+  if (selected.size === 0) { $('#out').innerHTML = ''; $('#status').innerHTML = '<span class="hint">Оберіть хоча б один товар, щоб побачити наявність.</span>'; return; }   // nothing selected: clear + hint
+  btn.disabled = true; btn.textContent = 'Шукаю…';
+  $('#out').innerHTML = ''; $('#status').textContent = 'Починаю перевірку…';
+  bar.style.display = 'block'; fill.style.width = '0';
+  try {
+    const q = new URLSearchParams({ city: $('#city').value, products: products.map((p) => p.barcode).filter((b) => selected.has(b)).join(',') });
+    const r = await api('/api/availability?' + q);
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = '', stores = 0, final = null;
+    const handle = (m) => {
+      if (m.type === 'start') stores = m.stores;
+      if (m.type === 'progress') {
+        fill.style.width = (100 * m.done / m.total) + '%';
+        $('#status').textContent = `Перевірено ${m.done} із ${m.total} запитів (${stores} магазинів)…`;
+      }
+      if (m.type === 'done') final = m;
+    };
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 1);
+        if (line.trim()) handle(JSON.parse(line));
+      }
+    }
+    if (!final) throw new Error('З’єднання перервано до завершення перевірки');
+    render(final);
+  } catch (e) {
+    showError('Помилка: ' + e.message);
+  } finally {
+    bar.style.display = 'none';
+    btn.textContent = 'Шукати'; btn.disabled = false;
+  }
+});
+
+init();
+</script>
+</body>
+</html>
