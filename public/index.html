@@ -160,6 +160,14 @@
   }
   .sc { background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px 16px 6px; }
   .sch { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:10px; }
+  .mapbtn { flex:none; width:44px; height:44px; margin:-6px 0; display:inline-flex; align-items:center; justify-content:center; color:var(--muted); text-decoration:none; }
+  .mapbtn svg { width:20px; height:20px; padding:6px; box-sizing:content-box; }
+  .mapbtn:hover, .mapbtn:focus-visible { color:var(--link); }
+  .ad { display:flex; align-items:center; gap:2px; }
+  .ad span { min-width:0; }
+  .sch h3 { flex:0 1 auto; min-width:0; }
+  .sch .mapbtn { margin:-10px 0 -10px -8px; }
+  .sch .badge { margin-left:auto; }
   .sch h3 { margin:0; font-size:16px; font-weight:600; line-height:1.35; }
   .badge { flex:none; font-size:12px; font-weight:600; color:#fff; background:var(--ok); border-radius:999px; padding:3px 8px; }
   .badge.b0 { color:var(--muted); background:none; border:1px solid var(--line2); padding:2px 8px; }
@@ -234,8 +242,11 @@ const ICON = {
   star: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3l-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`,
   check: (s, w) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`,
   dash: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>`,
+  pin: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5s-7-6.2-7-11.5a7 7 0 0 1 14 0c0 5.3-7 11.5-7 11.5z"/><circle cx="12" cy="10" r="2.6"/></svg>',
   x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
 };
+// "Open in Google Maps" link for a store (official Maps URLs format)
+const mapLink = (r) => `<a class="mapbtn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Сільпо, ${r.address}, ${r.city}`)}" target="_blank" rel="noopener noreferrer" aria-label="Відкрити в Google Maps" title="Відкрити в Google Maps">${ICON.pin}</a>`;
 // Ukrainian plural: 1 магазин, 2-4 магазини, 5+ / 11-14 магазинів
 const plural = (n, one, few, many) => { const a = n % 100, b = n % 10; if (a > 10 && a < 15) return many; if (b === 1) return one; return b >= 2 && b <= 4 ? few : many; };
 const fmtPrice = (n) => n.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₴';
@@ -373,7 +384,7 @@ function getStores() {
     return d.items
       // pickup stores only: Silpo lists extra records per address (delivery-only/legacy) that duplicate rows
       .filter((b) => b.hasPickup === true && b.cityFull && b.cityFull.trim())
-      .map((b) => ({ id: b.branchId, city: b.cityFull.trim(), address: b.addressFull }));
+      .map((b) => ({ id: b.branchId, city: b.cityFull.trim(), address: b.addressFull, lat: b.latitude, lng: b.longitude }));
   });
 }
 
@@ -512,7 +523,7 @@ function render(d) {
   // desktop: one table
   const addrW = sel <= 3 ? '40%' : '30%';
   const table = `<div class="tbl-wrap"><table class="t" style="min-width:${Math.max(620, 240 + 150 * sel)}px"><colgroup><col style="width:${addrW}">${cols.map(() => '<col>').join('')}</colgroup><thead><tr><th scope="col" class="addr">Адреса</th>${cols.map((p) => `<th scope="col" title="${esc(p.name)}"><div class="ph">${p.fixed ? `<span class="st">${ICON.star(13)}</span>` : ''}<span>${esc(p.name)}</span></div></th>`).join('')}</tr></thead><tbody>` +
-    vis.map((r) => `<tr><th scope="row">${esc(r.address)}</th>${cols.map((p) => `<td>${deskCell(r.items[p.slug])}</td>`).join('')}</tr>`).join('') +
+    vis.map((r) => `<tr><th scope="row"><div class="ad"><span>${esc(r.address)}</span>${mapLink(r)}</div></th>${cols.map((p) => `<td>${deskCell(r.items[p.slug])}</td>`).join('')}</tr>`).join('') +
     '</tbody></table></div>';
 
   // phone: one card per store; stores with nothing in stock sit behind a button
@@ -521,8 +532,8 @@ function render(d) {
     const h = have(r);
     const badge = (cls, txt) => (sel > 1 ? `<span class="badge${cls}">${txt}</span>` : '');   // "N з M" says nothing with a single product
     const certainlyNone = h === 0 && cols.every((p) => r.items[p.slug]);   // no failed lookups either
-    if (certainlyNone) return `<article class="sc zero"><div class="sch"><h3>${esc(r.address)}</h3>${badge(' b0', `0 з ${sel}`)}</div><p>Жодного з вибраних товарів немає</p></article>`;
-    return `<article class="sc"><div class="sch"><h3>${esc(r.address)}</h3>${badge(h ? '' : ' b0', `${h} з ${sel}`)}</div>` +
+    if (certainlyNone) return `<article class="sc zero"><div class="sch"><h3>${esc(r.address)}</h3>${mapLink(r)}${badge(' b0', `0 з ${sel}`)}</div><p>Жодного з вибраних товарів немає</p></article>`;
+    return `<article class="sc"><div class="sch"><h3>${esc(r.address)}</h3>${mapLink(r)}${badge(h ? '' : ' b0', `${h} з ${sel}`)}</div>` +
       cols.map((p) => `<div class="pr"><span class="pst">${p.fixed ? ICON.star(13) : ''}</span><span class="pn" title="${esc(p.name)}">${esc(p.name)}</span>${mobCell(r.items[p.slug])}</div>`).join('') + '</article>';
   };
   const shown = vis.filter((r) => have(r) > 0), hidden = vis.filter((r) => have(r) === 0);
@@ -553,7 +564,7 @@ async function runSearch() {
     if (!stores.length) throw new Error('У цьому місті немає магазинів');
 
     let failed = 0;
-    const rows = stores.map((s) => ({ id: s.id, address: s.address, items: {} }));
+    const rows = stores.map((s) => ({ id: s.id, address: s.address, city: s.city, lat: s.lat, lng: s.lng, items: {} }));
     await Promise.all(rows.flatMap((row, i) => wanted.map(async (p) => {
       try { row.items[p.slug] = await getStock(stores[i].id, p); }
       catch { row.items[p.slug] = null; failed++; }

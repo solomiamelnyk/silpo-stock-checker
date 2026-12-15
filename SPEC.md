@@ -53,11 +53,16 @@ While searching, the results area shows a loader instead of progress text: an or
 **Order of stores (table and cards):** stores where a favourite is in stock first, then stores where any selected product is in stock, then the rest; each group by address.
 
 **Desktop — table** (scrolls horizontally inside its own area if there are many products)
-- Column "Адреса", then one column per selected product: favourites first (⭐ in the header), then other products in the order they were added. Product names in the header wrap to at most two lines (full name on hover).
+- Column "Адреса": the store address followed by the map button (see "Open in Google Maps"). Then one column per selected product: favourites first (⭐ in the header), then other products in the order they were added. Product names in the header wrap to at most two lines (full name on hover).
 - Cell: ✅ quantity ("12 шт") with the price under it in mono type ("54,49 ₴"); "— Немає" when not available; "—" when the lookup failed.
 
+**Open in Google Maps** (every store, in the table and in the cards)
+- A small map-pin button (inline SVG) right after the address. It is a real link (`<a>`) with `aria-label` and `title` "Відкрити в Google Maps", opens in a new tab (`target="_blank" rel="noopener noreferrer"`).
+- Look: 32 px icon inside a 44×44 px tap area; grey `#6B655E`, orange `#C2410C` on hover and keyboard focus.
+- Link: `https://www.google.com/maps/search/?api=1&query=<encodeURIComponent("Сільпо, <address>, <city>")>`. Text query chosen over the store's latitude/longitude: checked for all 23 Lviv stores, 22 open a single Google place within 150 m of Silpo's own coordinates and the last (вул. Стрийська, 45) is the right street 218 m off; the text query also shows the store name, hours and photos, which a bare coordinate pin does not. Silpo's coordinates stay in the store data and are the fallback to switch to if a city turns out to match badly.
+
 **Phone — store cards**
-- One card per store: address, a badge "N з M" (products in stock out of selected; not shown when only one product is selected), and one row per selected product with quantity and price on the right, or "— Немає".
+- One card per store: address with the map button right after it, a badge "N з M" (products in stock out of selected; not shown when only one product is selected), and one row per selected product with quantity and price on the right, or "— Немає".
 - Stores with **none** of the selected products in stock are hidden behind a "Показати ще N магазинів" button; stores with stock are shown first.
 - After a search the page scrolls to the results.
 
