@@ -15,7 +15,7 @@ No server, no Node, nothing to install: it is a single static page that calls Si
 2. Click **Шукати**. A spinner is shown while the stores are being checked.
 3. Read the result: a table on a computer, or one card per store on a phone (stores without any of your products are behind "Показати ще N магазинів").
 4. Click the pin icon after a store address to open that store in Google Maps (new tab).
-5. Press **Найближчі до мене** (next to the chips) to allow your location and sort stores nearest first, with the distance under each address. Press again for the normal order. The location is used only in your browser.
+5. Press **Найближчі до мене** (the first chip) to allow your location and sort stores nearest first, with the distance under each address. Press again for the normal order. The location is used only in your browser.
 6. Click the chips under the title ("… є у 10") to show only stores that have the chosen product(s) in stock. Several chips mean "all of them". "Скинути фільтри" clears it.
 7. Add more products with **Додати товар за посиланням**: paste a silpo.ua product link or a share link from the Silpo app (`https://link.silpo.ua/…`). Up to 6 products in total; ✕ removes an added product.
 
