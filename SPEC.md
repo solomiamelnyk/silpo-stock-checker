@@ -70,7 +70,7 @@ While searching, the results area shows a loader instead of progress text: an or
 A single static page with no backend: nothing to install, no Node.js. It can be opened as a local file or hosted on any static host.
 - `public/index.html` — one file with HTML, CSS and vanilla JS (no build step, no dependencies). It does everything:
   - calls Silpo's public API directly from the browser (Silpo answers with permissive CORS headers, so no proxy is needed; see `API_NOTES.md`)
-  - loads the store list (`/branches/`) and keeps only pickup stores (`hasPickup === true`)
+  - loads the store list (`/branches/`) and keeps only pickup stores (`hasPickup === true`); keeps each store's address, city, latitude and longitude
   - resolves the two favourites by barcode, and added products by slug or product id
   - checks availability with one request per store per product (`/branches/<store>/products?search=<slug>`), at most 5 requests in flight at a time, retrying a failed request once
   - caches in memory only, reset on page reload: store list 24 h, product info 24 h, availability 5 min

@@ -26,6 +26,7 @@ GET https://sf-ecom-api.silpo.ua/v1/uk/branches/
 - No query params, no headers needed. Returns all stores at once (~705 KB, 467 stores, 84 cities).
 - Do NOT use `/branches?hasNP=true`, which is what silpo.ua/stores calls. It returns only 1 branch (Nova Poshta points).
 - Filter by `cityFull` (e.g. `Львів`: 32 stores). `addressFull` is the street address.
+- `latitude`/`longitude` are strings. The page does not use them for the map link: the text query `Сільпо, <address>, <city>` found the right store for 22 of 23 Lviv stores (within 150 m of these coordinates; the last was 218 m off), so coordinates are only a fallback.
 - 317 of 467 have `hasPickup: true`. Not yet verified whether that matters for stock.
 
 Trimmed response (the `schedules` array is dropped):
