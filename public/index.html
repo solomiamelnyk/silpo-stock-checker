@@ -108,6 +108,8 @@
   .chip.on { border-color:var(--accent); background:var(--sel); }
   .chip.on strong { color:var(--link); }
   .chip:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
+  .chip:disabled { opacity:.7; cursor:progress; }
+  .km { display:block; margin-top:2px; font-family:var(--mono); font-size:12px; font-weight:500; color:var(--muted); }
   .chips .linkbtn { padding:8px 4px; }
   .chip .st { color:var(--accent); }
   #status { color:var(--muted); font-size:14px; }
@@ -243,11 +245,13 @@ const ICON = {
   star: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3l-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`,
   check: (s, w) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`,
   dash: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>`,
+  near: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>',
   pin: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M12.02 21.485a1.996 1.996 0 0 1 -1.433 -.585l-4.244 -4.243a8 8 0 1 1 13.403 -3.651"/><path d="M16 22l5 -5"/><path d="M21 21.5v-4.5h-4.5"/></svg>',  // Tabler "map-pin-share" (MIT)
   x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
 };
 // "Open in Google Maps" link for a store (official Maps URLs format)
 const mapLink = (r) => `<a class="mapbtn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Сільпо, ${r.address}, ${r.city}`)}" target="_blank" rel="noopener noreferrer" aria-label="Відкрити в Google Maps" title="Відкрити в Google Maps">${ICON.pin}</a>`;
+const distTag = (r) => (r.km == null ? '' : `<small class="km">${fmtKm(r.km)}</small>`);
 // Ukrainian plural: 1 магазин, 2-4 магазини, 5+ / 11-14 магазинів
 const plural = (n, one, few, many) => { const a = n % 100, b = n % 10; if (a > 10 && a < 15) return many; if (b === 1) return one; return b >= 2 && b <= 4 ? few : many; };
 const fmtPrice = (n) => n.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₴';
@@ -491,6 +495,22 @@ function mobCell(it) {
 }
 
 let lastData = null;
+// ---- sort by distance (location stays in the browser, never sent anywhere) ----
+let nearOn = false, userPos = null, geoBusy = false, geoMsg = '';
+const distKm = (a, b) => { const R = 6371, rad = Math.PI / 180, dLa = (b.lat - a.lat) * rad, dLo = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const fmtKm = (k) => (k < 10 ? k.toFixed(1) : String(Math.round(k))).replace('.', ',') + ' км';
+const GEO_ERR = { 1: 'Немає доступу до місцезнаходження. Дозвольте його в налаштуваннях браузера.', 2: 'Не вдалося визначити місцезнаходження.', 3: 'Не вдалося визначити місцезнаходження вчасно. Спробуйте ще раз.' };
+function toggleNear() {
+  if (nearOn) { nearOn = false; geoMsg = ''; render(lastData); return; }
+  if (userPos) { nearOn = true; geoMsg = ''; render(lastData); return; }
+  if (!navigator.geolocation) { geoMsg = 'Цей браузер не підтримує визначення місцезнаходження.'; render(lastData); return; }
+  geoBusy = true; geoMsg = ''; render(lastData);
+  navigator.geolocation.getCurrentPosition(
+    (g) => { userPos = { lat: g.coords.latitude, lng: g.coords.longitude }; nearOn = true; geoBusy = false; render(lastData); },
+    (e) => { geoBusy = false; geoMsg = GEO_ERR[e.code] || GEO_ERR[2]; render(lastData); },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+}
 const filt = new Set();   // slugs of products the results are narrowed to (stores must have ALL of them in stock)
 
 function render(d) {
@@ -499,7 +519,11 @@ function render(d) {
   const inStock = (r, p) => !!(r.items[p.slug] && r.items[p.slug].stock > 0);
   // favourite in stock first, then any product in stock, then the rest
   const score = (r) => (cols.some((p) => p.fixed && inStock(r, p)) ? 2 : 0) + (cols.some((p) => inStock(r, p)) ? 1 : 0);
-  const rows = d.rows.slice().sort((a, b) => score(b) - score(a) || a.address.localeCompare(b.address, 'uk'));
+  for (const r of d.rows) { const la = parseFloat(r.lat), lo = parseFloat(r.lng); r.km = nearOn && userPos && isFinite(la) && isFinite(lo) ? distKm(userPos, { lat: la, lng: lo }) : null; }
+  const byName = (a, b) => a.address.localeCompare(b.address, 'uk');
+  const rows = d.rows.slice().sort(nearOn && userPos
+    ? (a, b) => (a.km ?? Infinity) - (b.km ?? Infinity) || byName(a, b)   // nearest first; stores without coordinates last
+    : (a, b) => score(b) - score(a) || byName(a, b));
   for (const sl of [...filt]) if (!cols.some((p) => p.slug === sl)) filt.delete(sl);   // a removed product can't filter
   const vis = filt.size ? rows.filter((r) => cols.every((p) => !filt.has(p.slug) || inStock(r, p))) : rows;
   const n = rows.length, sel = cols.length;
@@ -516,15 +540,16 @@ function render(d) {
       <h2 class="title">${filt.size ? `${vis.length} з ${n}` : n} ${plural(filt.size ? vis.length : n, 'магазин', 'магазини', 'магазинів')} у місті ${esc(d.city)}</h2>
       <p class="sub"><span class="dm">Вибрано ${sel} ${plural(sel, 'товар', 'товари', 'товарів')} · кількість і ціна в кожному магазині · ${upd}</span><span class="mm">Кількість і ціна в кожному магазині · ${upd}</span>${d.failed ? ` <span class="warn">· Не вдалося перевірити запитів: ${d.failed} (позначено «—»)</span>` : ''}</p>
     </div>
-    <div class="chips">${chips}${filt.size ? '<button type="button" class="linkbtn" id="chips-reset">Скинути фільтри</button>' : ''}</div>`;
+    <div class="chips">${chips}<button type="button" class="chip${nearOn ? ' on' : ''}" id="near" aria-pressed="${nearOn}"${geoBusy ? ' disabled' : ''} title="Показати найближчі магазини першими"><span class="st">${ICON.near}</span>${geoBusy ? 'Визначаю…' : 'Найближчі до мене'}</button>${filt.size ? '<button type="button" class="linkbtn" id="chips-reset">Скинути фільтри</button>' : ''}</div>${geoMsg ? `<p class="sub warn" role="status">${esc(geoMsg)}</p>` : ''}`;
   $('#head').querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => { const sl = c.dataset.s; if (filt.has(sl)) filt.delete(sl); else filt.add(sl); render(lastData); }));
+  $('#near').addEventListener('click', toggleNear);
   const reset = $('#chips-reset'); if (reset) reset.addEventListener('click', () => { filt.clear(); render(lastData); });
   $('#status').innerHTML = '';
 
   // desktop: one table
   const addrW = sel <= 3 ? '40%' : '30%';
   const table = `<div class="tbl-wrap"><table class="t" style="min-width:${Math.max(620, 240 + 150 * sel)}px"><colgroup><col style="width:${addrW}">${cols.map(() => '<col>').join('')}</colgroup><thead><tr><th scope="col" class="addr">Адреса</th>${cols.map((p) => `<th scope="col" title="${esc(p.name)}"><div class="ph">${p.fixed ? `<span class="st">${ICON.star(13)}</span>` : ''}<span>${esc(p.name)}</span></div></th>`).join('')}</tr></thead><tbody>` +
-    vis.map((r) => `<tr><th scope="row"><div class="ad"><span>${esc(r.address)}</span>${mapLink(r)}</div></th>${cols.map((p) => `<td>${deskCell(r.items[p.slug])}</td>`).join('')}</tr>`).join('') +
+    vis.map((r) => `<tr><th scope="row"><div class="ad"><span>${esc(r.address)}${distTag(r)}</span>${mapLink(r)}</div></th>${cols.map((p) => `<td>${deskCell(r.items[p.slug])}</td>`).join('')}</tr>`).join('') +
     '</tbody></table></div>';
 
   // phone: one card per store; stores with nothing in stock sit behind a button
@@ -533,8 +558,8 @@ function render(d) {
     const h = have(r);
     const badge = (cls, txt) => (sel > 1 ? `<span class="badge${cls}">${txt}</span>` : '');   // "N з M" says nothing with a single product
     const certainlyNone = h === 0 && cols.every((p) => r.items[p.slug]);   // no failed lookups either
-    if (certainlyNone) return `<article class="sc zero"><div class="sch"><h3>${esc(r.address)}</h3>${mapLink(r)}${badge(' b0', `0 з ${sel}`)}</div><p>Жодного з вибраних товарів немає</p></article>`;
-    return `<article class="sc"><div class="sch"><h3>${esc(r.address)}</h3>${mapLink(r)}${badge(h ? '' : ' b0', `${h} з ${sel}`)}</div>` +
+    if (certainlyNone) return `<article class="sc zero"><div class="sch"><h3>${esc(r.address)}${distTag(r)}</h3>${mapLink(r)}${badge(' b0', `0 з ${sel}`)}</div><p>Жодного з вибраних товарів немає</p></article>`;
+    return `<article class="sc"><div class="sch"><h3>${esc(r.address)}${distTag(r)}</h3>${mapLink(r)}${badge(h ? '' : ' b0', `${h} з ${sel}`)}</div>` +
       cols.map((p) => `<div class="pr"><span class="pst">${p.fixed ? ICON.star(13) : ''}</span><span class="pn" title="${esc(p.name)}">${esc(p.name)}</span>${mobCell(r.items[p.slug])}</div>`).join('') + '</article>';
   };
   const shown = vis.filter((r) => have(r) > 0), hidden = vis.filter((r) => have(r) === 0);
