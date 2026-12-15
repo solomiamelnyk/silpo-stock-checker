@@ -98,20 +98,22 @@
   .sub { margin:6px 0 0; color:var(--muted); }
   .sub .mm { display:none; }
   .warn { color:#8A5A00; }
-  .chips { display:flex; flex-wrap:wrap; gap:10px; }
-  .chip { display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; background:#fff; border:1px solid var(--line); font-size:14px; max-width:100%; }
-  .chip .ct { display:flex; gap:.3em; min-width:0; }
-  .chip .yy { white-space:nowrap; }
-  .chip .cn { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:300px; }
-  .chip { font:inherit; color:inherit; text-align:left; cursor:pointer; }
-  .chip:hover { border-color:var(--dash); }
-  .chip.on { border-color:var(--accent); background:var(--sel); }
-  .chip.on strong { color:var(--link); }
-  .chip:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
-  .chip:disabled { opacity:.7; cursor:progress; }
+  .stats { display:flex; flex-wrap:wrap; gap:6px 24px; color:var(--muted); font-size:14px; }
+  .stat { display:inline-flex; align-items:baseline; gap:6px; min-width:0; max-width:100%; }
+  .stat .st { color:var(--accent); display:inline-flex; align-self:center; }
+  .stat .sn { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:340px; }
+  .stat .sy { white-space:nowrap; }
+  .stat b { color:var(--text); font-weight:700; }
+  .sortwrap { display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin-bottom:12px; }
+  .sortbar { display:flex; align-items:center; gap:10px; }
+  .sortbar .sl { font-size:13px; color:var(--muted); }
+  .seg { display:inline-flex; gap:2px; padding:3px; background:#ECE9E4; border-radius:12px; }
+  .seg button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:0 14px; border:1px solid transparent; border-radius:9px; background:none; color:var(--muted); font:inherit; font-size:14px; font-weight:500; cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:#fff; border-color:var(--line); color:var(--text); font-weight:600; }
+  .seg button:hover:not([aria-pressed="true"]) { color:var(--text); }
+  .seg button:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
+  .mini { width:14px; height:14px; border-radius:50%; border:2px solid var(--line2); border-top-color:var(--accent); animation:spin .8s linear infinite; }
   .km { display:block; margin-top:2px; font-family:var(--mono); font-size:12px; font-weight:500; color:var(--muted); }
-  .chips .linkbtn { padding:8px 4px; }
-  .chip .st { color:var(--accent); }
   #status { color:var(--muted); font-size:14px; }
   #status:empty { display:none; }
   #status .hint { color:var(--muted); }
@@ -152,9 +154,12 @@
     .sub { font-size:14px; margin-top:4px; }
     .sub .dm { display:none; } .sub .mm { display:inline; }
     #head { gap:14px; }
-    .chips { gap:8px; }
-    .chip { gap:6px; padding:6px 12px; font-size:13px; }
-    .chip .cn { max-width:200px; }
+    .stats { font-size:13px; gap:4px 16px; }
+    .stat .sn { max-width:58vw; }
+    .sortwrap { align-items:stretch; }
+    .sortbar { flex-direction:column; align-items:stretch; gap:6px; }
+    .seg { display:flex; }
+    .seg button { flex:1; min-height:44px; }
     .tbl-wrap, .dm-only { display:none; }
     .empty.center { min-height:160px; }
     .loader { min-height:140px; }
@@ -496,22 +501,31 @@ function mobCell(it) {
 
 let lastData = null;
 // ---- sort by distance (location stays in the browser, never sent anywhere) ----
-let nearOn = false, userPos = null, geoBusy = false, geoMsg = '';
+const LS_SORT = 'silpo-sort';   // 'stock' (default) | 'near'
+let sortMode = (() => { try { return localStorage.getItem(LS_SORT) === 'near' ? 'near' : 'stock'; } catch { return 'stock'; } })();
+let userPos = null, geoBusy = false, geoMsg = '';
+const GEO_FAIL = 'Не вдалося визначити ваше місцезнаходження';
 const distKm = (a, b) => { const R = 6371, rad = Math.PI / 180, dLa = (b.lat - a.lat) * rad, dLo = (b.lng - a.lng) * rad;
   const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 const fmtKm = (k) => (k < 10 ? k.toFixed(1) : String(Math.round(k))).replace('.', ',') + ' км';
-const GEO_ERR = { 1: 'Немає доступу до місцезнаходження. Дозвольте його в налаштуваннях браузера.', 2: 'Не вдалося визначити місцезнаходження.', 3: 'Не вдалося визначити місцезнаходження вчасно. Спробуйте ще раз.' };
-function toggleNear() {
-  if (nearOn) { nearOn = false; geoMsg = ''; render(lastData); return; }
-  if (userPos) { nearOn = true; geoMsg = ''; render(lastData); return; }
-  if (!navigator.geolocation) { geoMsg = 'Цей браузер не підтримує визначення місцезнаходження.'; render(lastData); return; }
-  geoBusy = true; geoMsg = ''; render(lastData);
+const saveSort = () => { try { localStorage.setItem(LS_SORT, sortMode); } catch {} };
+function geoFail() { geoBusy = false; sortMode = 'stock'; saveSort(); geoMsg = GEO_FAIL; if (lastData) render(lastData); }
+// asks the browser for the position (only when the nearest sort is wanted and the position is not known yet)
+function askLocation() {
+  if (userPos || geoBusy) return;
+  if (!navigator.geolocation) { geoFail(); return; }
+  geoBusy = true;
   navigator.geolocation.getCurrentPosition(
-    (g) => { userPos = { lat: g.coords.latitude, lng: g.coords.longitude }; nearOn = true; geoBusy = false; render(lastData); },
-    (e) => { geoBusy = false; geoMsg = GEO_ERR[e.code] || GEO_ERR[2]; render(lastData); },
+    (g) => { userPos = { lat: g.coords.latitude, lng: g.coords.longitude }; geoBusy = false; if (lastData) render(lastData); },
+    geoFail,
     { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+  if (geoBusy && lastData) render(lastData);   // show the spinner (askLocation returns at once while busy)
 }
-const filt = new Set();   // slugs of products the results are narrowed to (stores must have ALL of them in stock)
+function setSort(m) {
+  if (m === sortMode) return;
+  sortMode = m; geoMsg = ''; saveSort();
+  render(lastData);   // render() starts the location request when needed
+}
 
 function render(d) {
   lastData = d;
@@ -519,31 +533,33 @@ function render(d) {
   const inStock = (r, p) => !!(r.items[p.slug] && r.items[p.slug].stock > 0);
   // favourite in stock first, then any product in stock, then the rest
   const score = (r) => (cols.some((p) => p.fixed && inStock(r, p)) ? 2 : 0) + (cols.some((p) => inStock(r, p)) ? 1 : 0);
-  for (const r of d.rows) { const la = parseFloat(r.lat), lo = parseFloat(r.lng); r.km = nearOn && userPos && isFinite(la) && isFinite(lo) ? distKm(userPos, { lat: la, lng: lo }) : null; }
+  const near = sortMode === 'near' && !!userPos;
+  for (const r of d.rows) { const la = parseFloat(r.lat), lo = parseFloat(r.lng); r.km = near && isFinite(la) && isFinite(lo) ? distKm(userPos, { lat: la, lng: lo }) : null; }
   const byName = (a, b) => a.address.localeCompare(b.address, 'uk');
-  const rows = d.rows.slice().sort(nearOn && userPos
+  const rows = d.rows.slice().sort(near
     ? (a, b) => (a.km ?? Infinity) - (b.km ?? Infinity) || byName(a, b)   // nearest first; stores without coordinates last
     : (a, b) => score(b) - score(a) || byName(a, b));
-  for (const sl of [...filt]) if (!cols.some((p) => p.slug === sl)) filt.delete(sl);   // a removed product can't filter
-  const vis = filt.size ? rows.filter((r) => cols.every((p) => !filt.has(p.slug) || inStock(r, p))) : rows;
+  const vis = rows;
   const n = rows.length, sel = cols.length;
 
   const times = rows.flatMap((r) => cols.map((p) => r.items[p.slug] && r.items[p.slug].t)).filter(Boolean);
   const age = times.length ? Date.now() - Math.min(...times) : 0;
   const upd = age < 60e3 ? 'оновлено щойно' : `оновлено ${Math.round(age / 60e3)} хв тому`;
-  const chips = cols.map((p) => {
+  const stats = cols.map((p) => {
     const c = rows.filter((r) => inStock(r, p)).length;
-    return `<button type="button" class="chip${filt.has(p.slug) ? ' on' : ''}" data-s="${esc(p.slug)}" aria-pressed="${filt.has(p.slug)}" title="Показати лише магазини, де є цей товар">${p.fixed ? `<span class="st">${ICON.star(13)}</span>` : ''}<span class="ct"><span class="cn" title="${esc(p.name)}">${esc(p.name)}</span><span class="yy">є&nbsp;у</span></span><strong class="mono">${c}</strong></button>`;
+    return `<span class="stat">${p.fixed ? `<span class="st">${ICON.star(13)}</span>` : ''}<span class="sn" title="${esc(p.name)}">${esc(p.name)}</span><span class="sy">— є у <b class="mono">${c}</b></span></span>`;
   }).join('');
   $('#head').innerHTML = `
     <div>
-      <h2 class="title">${filt.size ? `${vis.length} з ${n}` : n} ${plural(filt.size ? vis.length : n, 'магазин', 'магазини', 'магазинів')} у місті ${esc(d.city)}</h2>
+      <h2 class="title">${n} ${plural(n, 'магазин', 'магазини', 'магазинів')} у місті ${esc(d.city)}</h2>
       <p class="sub"><span class="dm">Вибрано ${sel} ${plural(sel, 'товар', 'товари', 'товарів')} · кількість і ціна в кожному магазині · ${upd}</span><span class="mm">Кількість і ціна в кожному магазині · ${upd}</span>${d.failed ? ` <span class="warn">· Не вдалося перевірити запитів: ${d.failed} (позначено «—»)</span>` : ''}</p>
     </div>
-    <div class="chips"><button type="button" class="chip${nearOn ? ' on' : ''}" id="near" aria-pressed="${nearOn}"${geoBusy ? ' disabled' : ''} title="Показати найближчі магазини першими"><span class="st">${ICON.near}</span>${geoBusy ? 'Визначаю…' : 'Найближчі до мене'}</button>${chips}${filt.size ? '<button type="button" class="linkbtn" id="chips-reset">Скинути фільтри</button>' : ''}</div>${geoMsg ? `<p class="sub warn" role="status">${esc(geoMsg)}</p>` : ''}`;
-  $('#head').querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => { const sl = c.dataset.s; if (filt.has(sl)) filt.delete(sl); else filt.add(sl); render(lastData); }));
-  $('#near').addEventListener('click', toggleNear);
-  const reset = $('#chips-reset'); if (reset) reset.addEventListener('click', () => { filt.clear(); render(lastData); });
+    <div class="stats">${stats}</div>`;
+  const wantNear = sortMode === 'near';
+  const sortbar = `<div class="sortwrap"><div class="sortbar"><span class="sl" id="sort-lbl">Сортувати:</span><div class="seg" role="group" aria-labelledby="sort-lbl">` +
+    `<button type="button" data-m="stock" aria-pressed="${!wantNear}">За наявністю</button>` +
+    `<button type="button" data-m="near" aria-pressed="${wantNear}"${geoBusy ? ' aria-busy="true"' : ''}>${geoBusy ? '<span class="mini" aria-hidden="true"></span>' : ICON.near}Найближчі</button>` +
+    `</div></div>${geoMsg ? `<p class="sub warn" role="status" style="margin:0">${esc(geoMsg)}</p>` : ''}</div>`;
   $('#status').innerHTML = '';
 
   // desktop: one table
@@ -563,10 +579,12 @@ function render(d) {
       cols.map((p) => `<div class="pr"><span class="pst">${p.fixed ? ICON.star(13) : ''}</span><span class="pn" title="${esc(p.name)}">${esc(p.name)}</span>${mobCell(r.items[p.slug])}</div>`).join('') + '</article>';
   };
   const shown = vis.filter((r) => have(r) > 0), hidden = vis.filter((r) => have(r) === 0);
-  const mobile = `<div class="cards-m">${shown.length ? shown.map(card).join('') : `<p class="none-note">${filt.size ? 'Немає магазинів, де є всі вибрані товари.' : 'Жодного з вибраних товарів немає в магазинах міста.'}</p>`}` +
+  const mobile = `<div class="cards-m">${shown.length ? shown.map(card).join('') : `<p class="none-note">Жодного з вибраних товарів немає в магазинах міста.</p>`}` +
     (hidden.length ? `<div id="more" hidden>${hidden.map(card).join('')}</div><button type="button" class="more" id="more-btn">Показати ще ${hidden.length} ${plural(hidden.length, 'магазин', 'магазини', 'магазинів')}</button>` : '') + '</div>';
 
-  $('#out').innerHTML = (vis.length || !filt.size ? table : '<div class="empty dm-only">Немає магазинів, де є всі вибрані товари.</div>') + mobile;
+  $('#out').innerHTML = sortbar + table + mobile;
+  $('#out').querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => setSort(b.dataset.m)));
+  if (wantNear) askLocation();
   const mb = $('#more-btn');
   if (mb) mb.addEventListener('click', () => { $('#more').hidden = false; mb.hidden = true; });
 }
@@ -577,7 +595,7 @@ $('#go').addEventListener('click', () => { scrollToResults = true; runSearch(); 
 async function runSearch() {
   if (searching) { rerun = true; return; }
   if (selected.size === 0) { searched = false; $('#head').innerHTML = ''; $('#status').innerHTML = ''; $('#out').innerHTML = '<div class="empty center">Оберіть хоча б один товар, щоб побачити наявність.</div>'; return; }   // nothing selected: clear + hint
-  searching = true; filt.clear();
+  searching = true;
   setGo('Шукаю…', true);
   $('#head').innerHTML = ''; $('#status').innerHTML = '';
   $('#out').innerHTML = `<div class="loader" role="status" aria-label="Перевіряю магазини…"><div class="spinner"></div></div>`;
